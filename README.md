@@ -16,13 +16,13 @@ ACPAR lets you put a lock on your own AI server and decide which outside agents 
 
 You need an AI server that is already running, such as Ollama, LM Studio, vLLM or llama.cpp.
 
-**Linux** (tested on Ubuntu and Alpine) **or Mac** (not tested yet), in a terminal:
+**Linux** (tested on Ubuntu and Alpine) **or Mac** (tested on macOS 15 and 26), in a terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.sh | sh
 ```
 
-**Windows** (tested on one Windows 10 PC, not on Windows 11), in PowerShell:
+**Windows** (tested on Windows 10, 11 and Server 2025), in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.ps1 | iex

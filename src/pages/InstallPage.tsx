@@ -14,6 +14,7 @@ const SYSTEMS = [
   {
     id: 'windows',
     label: 'Windows',
+    acpar: 'acpar',
     where: 'Click the Start button, type PowerShell and open it. Paste this and press Enter:',
     command: `irm ${RAW}/install.ps1 | iex`,
     script: `${REPO}/blob/main/install.ps1`,
@@ -24,6 +25,7 @@ const SYSTEMS = [
   {
     id: 'unix',
     label: 'Linux or Mac',
+    acpar: '~/.local/bin/acpar', // A new Mac does not look in this folder by itself.
     where: 'Open a terminal. Paste this and press Enter:',
     command: `curl -fsSL ${RAW}/install.sh | sh`,
     script: `${REPO}/blob/main/install.sh`,
@@ -51,7 +53,7 @@ const PROBLEMS = [
   },
   {
     says: '“acpar” is not found',
-    fix: 'Close the window and open a new one. On Linux or Mac, use the full path that the installer showed at the end.',
+    fix: 'On Windows, close the window and open a new one. On Linux or Mac, type ~/.local/bin/acpar instead of acpar.',
   },
   {
     says: '“Port 11435 is in use”',
@@ -140,8 +142,9 @@ export const InstallPage: React.FC<InstallPageProps> = ({ navigate }) => {
       </p>
 
       <PlannedNotice title="What we have tested">
-        It works on Ubuntu and Alpine Linux and on one Windows 10 PC. We have not tried it on Windows 11 or a Mac yet. No
-        independent expert has checked it.
+        It passed on Linux (Ubuntu and Alpine), Mac (macOS 15 and 26) and Windows 10 and 11. The Mac and Windows 11 tests
+        ran by script on GitHub’s test computers, so nobody has tried it on their own yet. No independent expert has
+        checked it.
       </PlannedNotice>
 
       <section className="mt-10">
@@ -198,7 +201,7 @@ export const InstallPage: React.FC<InstallPageProps> = ({ navigate }) => {
         </Step>
 
         <Step number={2} title="Turn on the lock">
-          <CommandBox command="acpar start" name="the start command" />
+          <CommandBox key={`start-${system.id}`} command={`${system.acpar} start`} name="the start command" />
           <p className={text}>
             Leave this window open. The lock runs until you close the window or press Ctrl+C. {system.start}
           </p>
@@ -206,7 +209,7 @@ export const InstallPage: React.FC<InstallPageProps> = ({ navigate }) => {
 
         <Step number={3} title="Check that it works">
           <p className={text}>Open a second window and run this:</p>
-          <CommandBox command="acpar check" name="the check command" />
+          <CommandBox key={`check-${system.id}`} command={`${system.acpar} check`} name="the check command" />
           <Output>{CHECK_OUTPUT}</Output>
           <p className={text}>If a line starts with BAD, it says what is wrong.</p>
         </Step>
