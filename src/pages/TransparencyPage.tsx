@@ -51,6 +51,7 @@ const SOURCE_FILES = [
   { name: 'acpar/ots.js', desc: 'Submits log states to public OpenTimestamps calendars.' },
   { name: 'acpar/connect.js', desc: 'Signs requests for ordinary apps, so they can use a protected server.' },
   { name: 'acpar/forward.js', desc: 'Passes a permitted request on and streams the answer back.' },
+  { name: 'acpar/usbkey.js', desc: 'Signs with a key that stays on a USB key, so there is no key file to copy.' },
   { name: 'acpar/cli.js', desc: 'Command-line tool: make keys, sign requests and audit the entire log.' },
   { name: 'acpar/acpar.py', desc: 'The same request signing and checking for Python.' },
   { name: 'worker/index.js', desc: 'The Cloudflare Worker behind this website, including the contact form.' },

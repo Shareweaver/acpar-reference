@@ -1,6 +1,6 @@
 # Security levels
 
-Five levels for a server protected by ACPAR. **Only level 1 is complete.** One part of level 2 works, and the rest is a plan. `SECURITY_LEVEL=2` does not exist yet. ACPAR has had no independent audit, at any level.
+Five levels for a server protected by ACPAR. **Only level 1 is complete.** Two parts of level 2 work in tests, and the rest is a plan. `SECURITY_LEVEL=2` does not exist yet. ACPAR has had no independent audit, at any level.
 
 These are our own levels. They are not a certification, and they are not the same as the SL1 to SL5 that [RAND](https://www.rand.org/pubs/research_briefs/RBA2849-1.html) defined for protecting AI model weights, although the idea of ranking levels by the attacker is the same.
 
@@ -9,7 +9,7 @@ No level makes a server impossible to break into. Each level assumes the one bef
 | Level | For | Should hold against | Adds | Status |
 | --- | --- | --- | --- | --- |
 | 1 | A home server with your business information | Strangers, automated scans, an agent that misbehaves or runs away | Named agents only, model paths only, request limits, holds, a private record, reports from agents you chose | **Built** (`SECURITY_LEVEL=1`) |
-| 2 | A small office with several people and agents | A stolen password or key file, a careless insider | Keys that cannot be copied (USB key or security chip), a person's OK on a separate device for risky actions, a sealed network for the AI | **Partly built.** Your OK on a separate device works. The sealed network is an untested option. Keys that cannot be copied are planned |
+| 2 | A small office with several people and agents | A stolen password or key file, a careless insider | Keys that cannot be copied (USB key or security chip), a person's OK on a separate device for risky actions, a sealed network for the AI | **Partly built.** Your OK on a separate device and keys on a USB key work, tested with simulated devices only. The sealed network is an untested option |
 | 3 | A company holding customer, health or payment data | Organized criminals, a malicious insider | Two people for risky changes, several gates sharing one memory, records copied off the server, an independent audit and repeated outside attack tests | Planned |
 | 4 | Hospitals, utilities, banks | Well-funded teams working for months | Validated cryptography, hardware proof of what is running, separated networks, staff watching day and night | Not possible with ACPAR today. Needs formal evaluation |
 | 5 | National security systems | The most capable governments | Whatever the responsible government authority requires | **Do not use ACPAR for this** |
@@ -52,6 +52,34 @@ node acpar/cli.js phones --data data        # lists your devices. --remove ID ta
 
 What it does not do: an intruder who controls the server itself can change the page or skip the gate. If your passkeys are synced, anyone who gets into that account can use them, so do not sign in to it on a computer that an agent controls. It has been tested with a simulated passkey in Chromium, **not yet with a real phone.** It needs a web address with https.
 
+## A key that cannot be copied
+
+The second part of level 2. A normal key file can be copied by anyone who gets into the computer, and the copy works anywhere until you notice. A key made on a USB key stays there: the USB key signs, and has no command that gives the secret away. ACPAR reaches it through an SSH agent, a program that already knows how to talk to such devices, so nothing extra needs installing for ACPAR itself.
+
+You need a USB key that can make **Ed25519** keys for SSH, not only passkeys. A YubiKey 5 does this in its [OpenPGP part from firmware 5.2.3](https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-apps-openpgp.html). A cheaper key that offers only FIDO2 or passkeys will not work here, although it can be used to approve requests on the page above.
+
+1. Change the PIN and the admin PIN that the USB key came with.
+2. Make the key **on the device** with [GnuPG](https://gnupg.org): `gpg --edit-card`, then `admin`, `key-attr` (choose ECC and Curve 25519), then `generate`. Answer **no** when it offers a backup. Do not move an existing key onto it: other copies may exist.
+3. Add the line `enable-ssh-support` to `gpg-agent.conf`, restart gpg-agent, and point `SSH_AUTH_SOCK` at the address that `gpgconf --list-dirs agent-ssh-socket` prints.
+
+```bash
+node acpar/cli.js usb-key                                        # lists the keys it finds
+node acpar/cli.js usb-key --about did:acpar:... --out agent-key.json
+node acpar/cli.js connect --key agent-key.json --url https://ai.example.com
+```
+
+The saved file holds no secret and works wherever this tool asks for `--key`. Pull the USB key out and the agent can no longer sign anything new.
+
+What it does not do:
+
+- **It stops copying, not misuse.** While the USB key is plugged in and unlocked, any program running as you on that computer can ask it to sign. Setting the USB key to need a touch helps, but then somebody has to be there.
+- **Neither this tool nor a gate can tell whether a key is really on a device.** An SSH agent can hold ordinary keys too, and a gate sees the same signature either way. Trust it only for keys you set up yourself.
+- **A lost USB key cannot be replaced or revoked by you,** because revoking needs the key. Have the gate's owner block it, and make a new one.
+- Use this key for ACPAR only, and never forward your SSH agent to another computer (`ssh -A`), because that computer could then sign as your agent.
+- The gate's own log key and ACPAR Guard's key are still ordinary files. The Python version cannot use a USB key.
+- The steps above are for Linux and Mac. Windows is not tried or described yet.
+- **It has never been tried with a real USB key.** It was tested with a simulated one and with the real OpenSSH and GnuPG agents holding ordinary keys.
+
 ## Badges
 
 A guard, such as ACPAR Guard, can sign a badge saying that it is watching an agent. An owner can choose to deal only with agents that carry a badge from guards they know (`BADGE_ISSUERS`). The more owners run a guard, the fewer places a rogue agent has to go. It is voluntary: nobody can make every server run one, and criminals would not.
@@ -86,4 +114,4 @@ It keeps the evidence record on, opens only the usual paths for using models, al
 - It sends you a message only if you set `NOTIFY_URL`. Otherwise a hold is written to the log and shown by `blocked`.
 - If the disk is full, a hold still works but is lost if the gate restarts before it can be saved.
 - Strikes, request counts and reports start from zero when the gate restarts. Holds do not.
-- A thief with a copied key file looks like the real agent until it breaks a rule.
+- A thief with a copied key file looks like the real agent until it breaks a rule. A [key on a USB key](#a-key-that-cannot-be-copied) cannot be copied.

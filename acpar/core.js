@@ -144,9 +144,14 @@ function signingInput(payload) {
   return encoder.encode(`ACPAR-v1\n${canonicalize(payload)}`);
 }
 
+/** Signs with a key from `loadKeyFile`, or with one that signs elsewhere, such as on a USB key (`key.sign`). */
+export async function signBytes(key, bytes) {
+  if (key.sign) return key.sign(bytes);
+  return new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, key.privateKey, bytes));
+}
+
 export async function signPayload(key, payload) {
-  const sig = await crypto.subtle.sign({ name: 'Ed25519' }, key.privateKey, signingInput(payload));
-  return { payload, sig: bytesToHex(new Uint8Array(sig)) };
+  return { payload, sig: bytesToHex(await signBytes(key, signingInput(payload))) };
 }
 
 export async function verifySignature(publicKeyHex, signed) {

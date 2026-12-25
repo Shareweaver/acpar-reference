@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { auditLog, canonicalize, generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
+import { auditLog, canonicalize, generateKeyFile, isDid, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
 import { BADGE_HEADER, encodeBadge, signBadge } from './badge.js';
 import { startConnector } from './connect.js';
 import { checkEvidence, checkSharedEntry, shareEntry } from './evidence.js';
@@ -13,12 +13,15 @@ import { encodeMandate, MANDATE_HEADER, mandateId, signMandate } from './mandate
 import { DIRECTORY_PATH, keyDirectory, signWebBotAuth, webBotOrigin } from './webbotauth.js';
 import { EVERYONE, holdIsActive, ownerDecides, readHolds } from '../sentry-node/immune.js';
 import { newPhoneCode, readPhones, writePhones } from '../sentry-node/owner.js';
+import { findAgent, listAgentKeys, openKeyFile, usbKeyFile } from './usbkey.js';
 import { checkWarnings, REASONS, signWarnings } from './warnings.js';
 import { checkWitness, signWitness } from './witness.js';
 
 const HELP = `Usage: node acpar/cli.js <command>
 
   keygen   --out agent-key.json
+  usb-key  [--about DID --out agent-key.json]     use a key that stays on a USB key. Alone, it lists the keys it finds
+           [--agent PATH]                         where your SSH agent listens, if not at SSH_AUTH_SOCK
   weights  <file or folder>                       fingerprint your model files
   register --key agent-key.json --registry URL --name N --operator O --model M --weights sha256:...
            [--scope a,b] [--token T]              T: a self-hosted node's registration token
@@ -63,7 +66,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     witness: { type: 'string', multiple: true },
     ...Object.fromEntries(
-    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days', 'mandate', 'to', 'paths', 'purpose', 'hours', 'delegate', 'parent', 'entry', 'check', 'log-key', 'badge', 'remove'].map(
+    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days', 'mandate', 'to', 'paths', 'purpose', 'hours', 'delegate', 'parent', 'entry', 'check', 'log-key', 'badge', 'remove', 'agent'].map(
       (n) => [n, { type: 'string' }]
     )
     ),
@@ -75,7 +78,7 @@ function stop(message) {
   console.error(message);
   process.exit(1);
 }
-const readKey = () => loadKeyFile(JSON.parse(fs.readFileSync(need('key'), 'utf8')));
+const readKey = () => openKeyFile(JSON.parse(fs.readFileSync(need('key'), 'utf8')));
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 function readMandate() {
   if (o.mandate && o['web-bot-auth']) stop('Use either --mandate or --web-bot-auth.');
@@ -192,6 +195,21 @@ const commands = {
     const file = await generateKeyFile();
     fs.writeFileSync(need('out'), `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
     console.log(`${file.did}\nSaved to ${o.out}. Keep it secret and back it up: it cannot be recovered.`);
+  },
+
+  async 'usb-key'() {
+    const keys = await listAgentKeys(findAgent(o.agent));
+    if (!keys.length) stop('Your SSH agent has no Ed25519 key. Is the USB key plugged in?');
+    if (!o.about) {
+      for (const { did, comment } of keys) console.log(`${did}  ${comment}`);
+      console.log('Pick the one on your USB key: add --about DID --out agent-key.json. ACPAR cannot tell which keys are on a device.');
+      return;
+    }
+    if (!keys.some((k) => k.did === o.about)) stop('Your SSH agent does not have that key.');
+    const file = usbKeyFile(o.about, o.agent);
+    await (await openKeyFile(file)).sign(new TextEncoder().encode('ACPAR key check'));
+    fs.writeFileSync(need('out'), `${JSON.stringify(file, null, 2)}\n`, { flag: 'wx' });
+    console.log(`${file.did}\nIt signed a test. Saved to ${o.out}, which holds no secret. Use it like any key file.`);
   },
 
   async weights() {

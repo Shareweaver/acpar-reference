@@ -37,6 +37,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **Evidence covers what the gate saw.** It holds hashes of questions and answers, not the text, and says nothing about what an agent did elsewhere.
 - **No evidence timestamp has been followed all the way into Bitcoin yet.** A public OpenTimestamps calendar accepted a test one on December 25, 2026, and its file reads correctly.
 - **ACPAR Guard misses things.** It uses fixed rules and does not scan for viruses, read what agents say, or see what they do elsewhere. Anyone who controls the computer can switch it off or change its files. See [guard/README.md](guard/README.md#what-it-does-not-catch).
+- **Keys on a USB key are untested with a real one.** The code was tested with a simulated device. It stops copying, not misuse while the USB key is plugged in, and a gate cannot tell such a key from an ordinary one. See [SECURITY_LEVELS.md](SECURITY_LEVELS.md#a-key-that-cannot-be-copied).
 - **We are not certified by NIST or anyone else.** See [NIST_ALIGNMENT.md](NIST_ALIGNMENT.md).
 - **The Python version does not follow shared warnings or accept Web Bot Auth yet,** and it ignores mandates.
 - **Registry entries are public and permanent.** Do not put personal information in them.
@@ -44,7 +45,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 
 ## Planned, not built
 
-Hardware-backed keys and attestation, post-quantum signatures and key rotation and recovery.
+Proof that a key is on a device (attestation), post-quantum signatures and key rotation and recovery.
 
 ## What was wrong before the first public release
 

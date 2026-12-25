@@ -11,7 +11,7 @@
  *                           the gate's owner has chosen are ever contacted.
  */
 
-import { AcparError, isDid, MAX_SKEW_SECONDS, publicKeyFromDid, sha256, verifyBytes } from './core.js';
+import { AcparError, isDid, MAX_SKEW_SECONDS, publicKeyFromDid, sha256, signBytes, verifyBytes } from './core.js';
 
 export const DIRECTORY_PATH = '/.well-known/http-message-signatures-directory';
 export const DID_HEADER = 'X-ACPAR-DID';
@@ -381,8 +381,8 @@ export async function signWebBotAuth(key, { url, method = 'GET', body = '', sign
     `(${lines.map(([id]) => id).join(' ')});created=${created};expires=${created + lifetime}` +
     `;keyid="${await keyThumbprint(publicKeyFromDid(key.did))}";alg="ed25519";nonce="${nonce}";tag="${TAG}"`;
   const base = [...lines.map(([id, value]) => `${id}: ${value}`), `"@signature-params": ${params}`].join('\n');
-  const signature = await crypto.subtle.sign({ name: 'Ed25519' }, key.privateKey, encoder.encode(base));
+  const signature = await signBytes(key, encoder.encode(base));
   headers['Signature-Input'] = `sig1=${params}`;
-  headers.Signature = `sig1=:${toBase64(new Uint8Array(signature))}:`;
+  headers.Signature = `sig1=:${toBase64(signature)}:`;
   return headers;
 }
