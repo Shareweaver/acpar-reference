@@ -141,6 +141,10 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
         <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
           Don&apos;t Trust Us. <span className="text-emerald-400">Verify Every Line.</span>
         </h1>
+        <p className="mt-5 max-w-3xl rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-lg leading-relaxed text-slate-100">
+          <strong className="text-amber-300">The 10-second version:</strong> Think of ACPAR as a deadbolt for local AI.
+          No key, no entry, and nobody gets a master copy, not even us.
+        </p>
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-300">
           Skepticism is healthy—in fact, it&apos;s the entire point of sovereign AI. Nobody should
           ever ask you to trust a black box, a central server, or a closed registry with your
@@ -477,37 +481,25 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
               {proofLoading
                 ? 'Loading…'
                 : proofData
-                  ? 'No log states submitted yet. The first timestamp will appear here after the first agent is registered.'
+                  ? 'Awaiting first log state. The first OpenTimestamps proof will appear here automatically, usually within an hour of the first agent being registered.'
                   : 'The proof could not be loaded. Please try Refresh Proof again.'}
             </span>
           )}
         </div>
       </section>
 
-      {/* Section 5: Unite Around Sovereign Open-Weight AI */}
+      {/* Section 5: Why Decentralization Matters */}
       <section className="rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/10 via-slate-900/80 to-emerald-500/10 p-6 sm:p-10">
         <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-amber-300">
           <AlertTriangle className="h-4 w-4" />
           Why Decentralization Matters Right Now
         </div>
         <h2 className="mt-2 font-display text-3xl font-bold text-white">
-          Unite Around Sovereign Open-Weight AI — Before It&apos;s Locked Down
+          No Single Point of Control
         </h2>
-        <p className="mt-4 max-w-4xl text-base leading-relaxed text-slate-200">
-          Governments and closed-model cloud monopolies are converging on a single future: licensed,
-          metered, centrally censored AI that only runs inside approved data centers with remote
-          kill-switches. When independent builders fight each other instead of auditing, forking,
-          and running open-source sovereign tools on their own hardware, the monopolies win by
-          default.
-        </p>
-        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-slate-300">
-          We don&apos;t want to own the world&apos;s AI traffic. We want{' '}
-          <strong className="text-white">
-            thousands of independent builders, businesses, and communities around the world
-          </strong>{' '}
-          inspecting this code, improving it, running sovereign open-weight models on their own
-          silicon, and hosting their own federated Sentry nodes. That is how open-weight sovereign
-          AI becomes impossible to kill.
+        <p className="mt-4 max-w-4xl text-base leading-relaxed text-slate-200 sm:text-lg">
+          We don&apos;t want to own the world&apos;s AI traffic—we want it running on hardware nobody else can unplug.
+          Audit the code, spin up your own Sentry node, and keep the keys in your own hands.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <button
