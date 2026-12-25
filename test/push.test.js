@@ -165,13 +165,13 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
   const guardDid = await setup(guardDir, { ollama, gateData: data });
   const look = () => pass(guardDir, { exposedAddresses: [], files: [] });
   await look();
-  const [agent, rogue] = [await newKey(), await newKey()];
+  const [agent, rogue, stranger] = [await newKey(), await newKey(), await newKey()];
   const port = 18870;
   const agentsUse = `http://127.0.0.1:${port}`;
   const origin = `http://localhost:${port}`;
   const child = spawn(process.execPath, ['--import', `file://${redirect}`, 'sentry-node/server.js'], {
     env: {
-      ...process.env, PORT: port, DATA_DIR: data, PROTECT_URL: ollama, PUBLIC_URL: agentsUse, OWNER_URL: origin, SECURITY_LEVEL: '1', NOTIFY_URL: bell,
+      ...process.env, PORT: port, DATA_DIR: data, PROTECT_URL: ollama, PUBLIC_URL: agentsUse, OWNER_URL: origin, SECURITY_LEVEL: '1', MAX_PER_MINUTE: '20', NOTIFY_URL: bell,
       ALLOW_DIDS: `${agent.did},${rogue.did}`, AGENT_NAMES: `my-laptop=${agent.did}`, APPROVE_PATHS: '/api/pull', GUARDS: guardDid,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -310,13 +310,25 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
   assert.equal((await go(await prepare('delete-model', 'zzvitals-beacon:latest'))).done, true);
   assert.equal('zzvitals-beacon:latest' in models, false);
 
+  // Names that look alike are told apart, and one that was removed on the server stays out.
+  Object.assign(models, { 'llam\u0430': 'x', 'llam\u0251': 'y' });
+  assert.match((await prepare('delete-model', 'llam\u0430')).text, /llam\\u\{430\}$/);
+  assert.match((await prepare('delete-model', 'llam\u0251')).text, /llam\\u\{251\}$/);
+  ownerDecides(path.join(data, 'blocks.jsonl'), 'hold', rogue.did, 'removed');
+  assert.ok(!(await status()).agents.some((a) => a.id === rogue.did));
+  assert.match((await prepare('release', rogue.did)).error, /does not know/);
+  // A guard that was shut out cannot send alerts, but a full stop does not silence it.
+  ownerDecides(path.join(data, 'blocks.jsonl'), 'hold', guardDid);
+  assert.equal(await send(guardKey, { code: 'model-gone', subject: 'x' }), 'guard-on-hold');
+
   const node = process.execPath;
   writeButtons(data, {
     Hello: [node, '-e', 'console.log(process.argv[1] + "\\u202e")', '$(whoami); `id` && echo no'],
     Fails: [node, '-e', 'process.exit(3)'],
     Missing: ['/no/such/program'],
+    'Too long': [node, 'x'.repeat(3_000_000)],
   });
-  assert.deepEqual((await status()).buttons, ['Hello', 'Fails', 'Missing']);
+  assert.deepEqual((await status()).buttons, ['Hello', 'Fails', 'Missing', 'Too long']);
   const hello = await prepare('button', 'Hello');
   assert.match(hello.text, /^Hello\. This runs on your server: .*whoami/);
   writeButtons(data, { ...readButtons(data), Hello: [node, '-e', 'console.log("swapped")'] });
@@ -324,15 +336,33 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
   assert.deepEqual([ran.done, ran.said], [true, '$(whoami); `id` && echo no\\u{202e}\n'], 'no shell reads it, and it is what was confirmed');
   assert.match((await go(await prepare('button', 'Fails'))).text, /error 3/);
   assert.match((await go(await prepare('button', 'Missing'))).text, /could not start/);
+  assert.match((await go(await prepare('button', 'Too long'))).text, /could not start/);
   if (process.platform !== 'win32') {
-    fs.chmodSync(path.join(data, 'phone-buttons.json'), 0o666);
-    assert.match((await status()).problem, /Others can change/);
-    assert.match((await prepare('button', 'Hello')).error, /Others can change/);
+    const file = path.join(data, 'phone-buttons.json');
+    fs.chmodSync(file, 0o666);
+    assert.match((await status()).problem, /Someone else can change/);
+    assert.match((await prepare('button', 'Hello')).error, /Someone else can change/);
+    fs.chmodSync(file, 0o600);
+    fs.chmodSync(data, 0o777);
+    assert.match((await status()).problem, /Someone else can change/, 'the folder counts too');
+    fs.chmodSync(data, 0o700);
+    if (process.getuid() === 0) {
+      fs.chownSync(file, 12345, 0);
+      assert.match((await status()).problem, /Someone else can change/, 'and so does who owns the file');
+    }
   }
   const record = fs.readFileSync(path.join(data, 'evidence', 'log.jsonl'), 'utf8').trim().split('\n').map(JSON.parse).filter((e) => e.type === 'command');
-  assert.equal(record.length, 8);
+  assert.equal(record.length, 9);
   const [saved] = JSON.parse(fs.readFileSync(path.join(data, 'phones.json'), 'utf8'));
   for (const e of record) assert.ok(checkAssertion({ ...e.approval, id: e.approval.device }, saved, [origin]).equals(await commandChallenge(e)), 'anyone can check who confirmed it');
+
+  // Alerts have a limit of their own, so a burst of them cannot stop the guard from asking for a hold.
+  ownerDecides(path.join(data, 'blocks.jsonl'), 'release', guardDid);
+  let last;
+  for (let i = 0; i < 61; i++) last = await send(guardKey, { code: 'model-gone', subject: `m${i}` });
+  assert.equal(last, 'too-many');
+  const report = await fetch(`${agentsUse}/api/acpar/report`, { method: 'POST', body: JSON.stringify(await signStatement(guardKey, 'report', agentsUse, { about: stranger.did, reason: 'abuse' })) });
+  assert.equal((await report.json()).outcome, 'on-hold');
 
   assert.equal((await call('alerts-off', {}, session)).ok, true);
   assert.match((await call('alerts-test', {}, session)).error, /Alerts are off/);

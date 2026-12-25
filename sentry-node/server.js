@@ -59,7 +59,7 @@ import { hasWebBotAuth, webBotResolver } from '../acpar/webbotauth.js';
 import { ALERTS, clean } from '../guard/detect.js';
 import { openCommands } from './commands.js';
 import { openEvidence } from './evidence.js';
-import { openImmune, ownerDecides } from './immune.js';
+import { holdIsActive, openImmune, ownerDecides, readHolds } from './immune.js';
 import { openAlerts, openOwner, readPhones } from './owner.js';
 import { openPush } from './push.js';
 import { fileStore } from './store.js';
@@ -219,7 +219,7 @@ const immune = openImmune({
   strikes: level1,
   onHold(entry) {
     console.log(JSON.stringify({ event: 'agent_on_hold', ...entry }));
-    tell({ title: 'Your gate put an agent on hold', about: entry.about, advice: entry.until === null ? 'It stays out until you release it on the server.' : 'It stays out for up to 24 hours. You can release it sooner on the server.' });
+    tell({ title: 'Your gate put an agent on hold', about: entry.about, advice: entry.until === null ? 'It stays out until you let it back in.' : 'It stays out for up to 24 hours. You can let it back in sooner.' });
     notify('Your ACPAR gate put an agent on hold.');
     evidence?.add({ type: 'hold', ...entry }).catch((err) => console.error(JSON.stringify({ event: 'error', error: String(err) })));
   },
@@ -395,6 +395,8 @@ async function report(res, json) {
  */
 const ALERT_FIELDS = ['aud', 'code', 'did', 'iat', 'nonce', 'subject', 'type'];
 const ALERT_GAP = 600_000;
+const ALERTS_PER_MINUTE = 60; // Counted apart from requests and reports, so alerts cannot use up a guard's right to ask for a hold.
+let alertMinute = { minute: 0, count: 0 };
 async function guardAlert(res, json) {
   const refuse = (status, code) => send(res, status, { ok: false, code });
   let p;
@@ -405,8 +407,12 @@ async function guardAlert(res, json) {
     throw err;
   }
   if (!guards.includes(p.did)) return refuse(403, 'not-a-guard');
+  // During a full stop a guard may still warn you, but not after it was shut out itself.
+  if (holdIsActive(readHolds(holdsFile).filter((e) => e.about === p.did).at(-1))) return refuse(403, 'guard-on-hold');
   if (Object.keys(p).sort().join() !== ALERT_FIELDS.join() || !Object.hasOwn(ALERTS, p.code) || typeof p.subject !== 'string') return refuse(403, 'invalid-alert');
-  if (!immune.withinLimit(p.did)) return refuse(429, 'too-many');
+  const minute = Math.floor(Date.now() / 60_000);
+  if (alertMinute.minute !== minute) alertMinute = { minute, count: 0 };
+  if (++alertMinute.count > ALERTS_PER_MINUTE) return refuse(429, 'too-many');
   if (!(await store.claimNonce(`${p.did}|${p.nonce}`, p.iat + 121, p.iat))) return refuse(403, 'already-used');
   const [severity, title, advice] = ALERTS[p.code];
   tell({ title, about: clean(p.subject), advice });

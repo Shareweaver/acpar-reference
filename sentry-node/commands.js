@@ -13,7 +13,6 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { clean } from '../guard/detect.js';
 import { EVERYONE, holdIsActive, ownerDecides, readHolds } from './immune.js';
 
 const MAX_OUTPUT = 4000;
@@ -23,13 +22,21 @@ const fail = (message) => {
   throw new CommandError(message);
 };
 
+/** Every letter outside plain English is spelled out, so two names that look alike can be told apart. */
+export const spellOut = (name) => name.replace(/[^\x20-\x5b\x5d-\x7e]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`);
+
 export const buttonsFile = (dir) => path.join(dir, 'phone-buttons.json');
 
 /** { "Restart Ollama": ["systemctl", "restart", "ollama"] }. No shell reads these words. */
 export function readButtons(dir) {
   const file = buttonsFile(dir);
   if (!fs.existsSync(file)) return {};
-  if (process.platform !== 'win32' && fs.statSync(file).mode & 0o022) fail(`Others can change ${file}, so your buttons are off. Run: chmod 600 on that file.`);
+  if (process.platform !== 'win32') {
+    for (const p of [dir, file]) {
+      const { uid, mode } = fs.statSync(p);
+      if (mode & 0o022 || ![0, process.getuid()].includes(uid)) fail(`Someone else can change ${p}, so your buttons are off. It must belong to the user that runs the gate, and only that user may write to it.`);
+    }
+  }
   let buttons;
   try {
     buttons = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -50,10 +57,18 @@ export function writeButtons(dir, buttons) {
   fs.renameSync(`${buttonsFile(dir)}.new`, buttonsFile(dir));
 }
 
+// Windows may look for a program in the current folder first, so that is a folder of ours.
+const start = (program, words, cwd) => spawn(program, words, { cwd, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+
 /** Runs one program, with a time limit. Resolves to what it printed last. */
-function run([program, ...words], seconds) {
+function run([program, ...words], { seconds, cwd }) {
   return new Promise((resolve) => {
-    const child = spawn(program, words, { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let child;
+    try {
+      child = start(program, words, cwd);
+    } catch (err) {
+      return resolve({ ok: false, text: `It could not start (${err.code || err.name}).` });
+    }
     let said = '';
     const keep = (d) => (said = (said + d).slice(-MAX_OUTPUT));
     child.stdout.on('data', keep);
@@ -86,8 +101,10 @@ function run([program, ...words], seconds) {
 export function openCommands({ dir, holdsFile, cut, ai, agents, names = new Map(), seconds = 60 }) {
   async function models() {
     if (!ai) return null;
+    let answers = false;
     const ask = async (at) => {
       const res = await fetch(ai + at, { signal: AbortSignal.timeout(3000), redirect: 'manual' });
+      answers = true; // Even a refusal shows that it is running.
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     };
@@ -97,15 +114,17 @@ export function openCommands({ dir, holdsFile, cut, ai, agents, names = new Map(
       try {
         return { list: (await ask('/v1/models')).data.map((m) => ({ name: String(m.id), size: 0 })), canDelete: false };
       } catch {
-        return null;
+        return answers ? { list: [], canDelete: false } : null;
       }
     }
   }
 
   function everyAgent() {
     const latest = new Map(readHolds(holdsFile).map((e) => [e.about, e]));
+    // One that was removed on the server can come back only there.
+    const removed = (id) => holdIsActive(latest.get(id)) && latest.get(id).reason === 'removed';
     const ids = new Set([...agents, ...[...latest.values()].filter((e) => holdIsActive(e) && e.about !== EVERYONE).map((e) => e.about)]);
-    return [...ids].map((id) => ({ id, name: names.get(id) || '', held: holdIsActive(latest.get(id)) }));
+    return [...ids].filter((id) => !removed(id)).map((id) => ({ id, name: names.get(id) || '', held: holdIsActive(latest.get(id)) }));
   }
 
   /** Shutting out a trusted agent and letting it back in should not cost it that trust. */
@@ -130,8 +149,8 @@ export function openCommands({ dir, holdsFile, cut, ai, agents, names = new Map(
     }
     return {
       ai: ai ? Boolean(found) : null,
-      // `id` is what the phone sends back. The name was chosen by whoever made the model, so only plain letters are shown.
-      models: (found?.list || []).slice(0, 100).map((m) => ({ id: m.name, name: clean(m.name), size: m.size })),
+      // `id` is what the phone sends back. The name was chosen by whoever made the model.
+      models: (found?.list || []).slice(0, 100).map((m) => ({ id: m.name, name: spellOut(m.name), size: m.size })),
       canDelete: Boolean(found?.canDelete),
       agents: everyAgent(),
       buttons,
@@ -163,7 +182,7 @@ export function openCommands({ dir, holdsFile, cut, ai, agents, names = new Map(
       const found = await models();
       if (!found?.canDelete || !found.list.some((m) => m.name === about)) fail('Your AI server does not have that model now.');
       return {
-        text: `Delete this model from your server: ${clean(about)}`,
+        text: `Delete this model from your server: ${spellOut(about)}`,
         async go() {
           const res = await fetch(`${ai}/api/delete`, { method: 'DELETE', body: JSON.stringify({ model: about }), redirect: 'manual', signal: AbortSignal.timeout(30_000) }).catch(() => null);
           if (!res?.ok) return { ok: false, text: `Your AI server did not delete it${res ? ` (error ${res.status})` : ''}.` };
@@ -176,7 +195,7 @@ export function openCommands({ dir, holdsFile, cut, ai, agents, names = new Map(
       if (!Object.hasOwn(buttons, about)) fail('There is no such button any more.');
       // The words are fixed here, so a later change to the file cannot swap what was confirmed.
       const words = buttons[about];
-      return { text: `${about}. This runs on your server: ${words.map((w) => (/^[\w@%+=:,./\\-]+$/.test(w) ? w : JSON.stringify(w))).join(' ')}`, go: () => run(words, seconds) };
+      return { text: `${about}. This runs on your server: ${words.map((w) => (/^[\w@%+=:,./\\-]+$/.test(w) ? w : JSON.stringify(w))).join(' ')}`, go: () => run(words, { seconds, cwd: dir }) };
     }
     return fail('Unknown command.');
   }

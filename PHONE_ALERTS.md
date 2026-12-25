@@ -49,7 +49,7 @@ acpar button "Restart Ollama" systemctl --user restart ollama
 acpar button "Restart Ollama" off        # takes it away
 ```
 
-A button runs one program with exactly those words, as the same user as ACPAR, for up to 60 seconds. Test the command on the server first. In Docker it runs inside the gate's container, so it cannot restart things outside it.
+A button runs one program with exactly those words, as the same user as ACPAR, inside its data folder, for up to 60 seconds. ACPAR refuses the list of buttons if another user could have changed it. Test the command on the server first. In Docker it runs inside the gate's container, so it cannot restart things outside it.
 
 **Without the `acpar` command,** set `OWNER_URL` and `APPROVE_PATHS` for the gate, and run `node acpar/cli.js add-phone --data data`. Buttons are in `DATA_DIR/phone-buttons.json`: `{"Restart Ollama": ["systemctl", "restart", "ollama"]}`.
 
