@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="action">#1A56DB</color>
+    <color name="on_action">#FFFFFF</color>
+    <color name="words">#1F2328</color>
+    <bool name="light">true</bool>
+</resources>

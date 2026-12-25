@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.shareweaver.acpar'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.shareweaver.acpar'
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+    }
+    testOptions.unitTests.includeAndroidResources = true
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The app itself uses nothing but Android. These are only for the tests.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

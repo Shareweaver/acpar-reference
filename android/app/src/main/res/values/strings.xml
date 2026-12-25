@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ACPAR</string>
+    <string name="about">See and control your own AI server from your phone.\n\nMade by ShareWeaver LLC. This app talks only to your server. It sends nothing to us, has no ads and no trackers, and anyone can read its code.</string>
+    <string name="demo">No server yet? Try the demo</string>
+    <string name="code">Read the code and the setup guide</string>
+    <string name="address_title">Your server\'s address</string>
+    <string name="address_help">On your server, run \"acpar phone\". It shows an address that begins with https. Type or paste it here.</string>
+    <string name="address_bad">That is not a full address. It must begin with https, like https://my-pc.tail1234.ts.net</string>
+    <string name="save">Save</string>
+    <string name="open">Open my server</string>
+    <string name="open_help">It opens in Chrome. Sign in there with your fingerprint, face or PIN. There you answer questions, see dangers and press your buttons.</string>
+    <string name="no_browser">No browser was found. Install or turn on Chrome.</string>
+    <string name="check">Check now</string>
+    <string name="checking">Checking…</string>
+    <string name="up">Your server answers.</string>
+    <string name="down">Your phone cannot reach your server.</string>
+    <string name="offline">This phone has no internet at the moment.</string>
+    <string name="down_help">Check that Tailscale is on, on this phone and on the server. Then check that the server has power and internet.</string>
+    <string name="watch">Tell me when my server stops answering</string>
+    <string name="watch_help">A server without power or internet cannot warn you itself, so this phone looks about every 15 minutes. Android may look less often to save power. Tailscale must stay on. If it is off, you get this warning too.</string>
+    <string name="denied">Notifications are off for this app. Allow them in the phone\'s settings, under Apps, ACPAR, Notifications.</string>
+    <string name="alerts_title">So that you do not miss an alert</string>
+    <string name="alerts_help">1. Open your server, and tap \"Turn on notifications\" there. Chrome shows those alerts, not this app.\n2. Tap \"Send me a test\", and swipe down from the top.\n3. If Chrome warns about possible spam, tap \"Show notification\", then \"Always allow\".\n4. If you hear nothing, check that the phone and Chrome are not on silent.</string>
+    <string name="change">Use another address</string>
+    <string name="channel">Server stopped answering</string>
+    <string name="down_title">Your AI server does not answer</string>
+</resources>
