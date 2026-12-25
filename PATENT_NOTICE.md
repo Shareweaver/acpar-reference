@@ -1,26 +1,30 @@
-# ACPAR Patent Notice & Royalty-Free Open-Weight Pledge
+# ACPAR Patent Notice: Free for Everyone
 
-## Patent Status
+## Patent status
 
 The **ACPAR (Agentic Cryptographic Provenance & Attestation Registry)** protocol and **"Sentry at the Gate"** fail-closed perimeter verification architecture are **U.S. Patent Pending** (U.S. Provisional Patent Application No. `64/229,326`, filed December 24, 2026, by ShareWeaver LLC).
 
-## ShareWeaver LLC Royalty-Free Patent Pledge
+## Free for everyone
 
-ShareWeaver LLC filed for defensive protection to prevent closed-model monopolies or centralized gatekeepers from enclosing open-weight agent verification behind proprietary tollbooths.
+ShareWeaver LLC filed to keep others from locking up this idea, not to charge for it.
 
-Accordingly, ShareWeaver LLC hereby grants a **worldwide, irrevocable, royalty-free, non-exclusive patent license** to make, have made, use, run, self-host, modify, and distribute implementations of the ACPAR reference protocol and Sentry Gatekeeper for:
+ShareWeaver LLC grants **everyone** a worldwide, perpetual, irrevocable, royalty-free, non-exclusive patent license to make, have made, use, sell, offer to sell, import, run, host, modify and distribute implementations of ACPAR and its gate.
 
-1. **Personal & Individual Use** — Private, sovereign, or home-lab open-weight AI deployments anywhere in the world.
-2. **Non-Commercial & Academic Research** — Universities, security researchers, non-profits, and independent auditors.
-3. **Qualifying Open-Source Deployments** — Open-source projects, community registries, and federated peer nodes released under OSI-approved licenses (such as MIT or Apache-2.0) that preserve interoperability and do not impose proprietary lock-in.
+This covers individuals, companies of any size, AI companies, cloud providers and governments. It covers commercial and closed-source products as well as open-source ones. You do not need to ask, sign anything or pay.
 
-## Defensive Termination
+It applies to any patent ShareWeaver LLC receives from the application above or from later applications based on it, to the extent the patent covers ACPAR.
 
-This pledge terminates automatically only if an entity initiates a patent infringement lawsuit against ShareWeaver LLC or any qualifying open-source ACPAR implementation alleging that ACPAR itself infringes a patent.
+## One exception
 
-## Commercial Enterprise Licensing
+If you sue anyone, claiming that ACPAR itself infringes your patent, this license ends for you. It continues for everyone else.
 
-Large commercial cloud providers or proprietary closed-weight platforms wishing to bundle ACPAR into commercial proprietary SaaS offerings should contact **info@shareweaverllc.com**.
+## The code
+
+The code has its own license, the [MIT License](LICENSE). It is also free for any use, and asks you to keep the copyright notice.
+
+## The names
+
+These licenses cover the invention and the code, not our names or logos. You are welcome to say truthfully that your product uses or works with ACPAR. Please do not suggest that ShareWeaver LLC made, approved or endorses it, and give an incompatible version a different name.
 
 ---
 

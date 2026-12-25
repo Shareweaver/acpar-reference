@@ -66,6 +66,16 @@ export const TermsPage: React.FC<LegalPageProps> = ({ navigate }) => {
             accompanying open license, all website design, branding, text, and original visual assets
             are the property of {CORPORATE_INFO.entity}.
           </p>
+          <p className="mt-2.5">
+            <strong className="text-white">ACPAR is free for everyone,</strong> including companies and
+            governments, and including commercial use. The code is under the MIT License. The patent license
+            is worldwide, royalty-free and irrevocable, and ends only for someone who sues, claiming that
+            ACPAR infringes their own patent. The full text is in{' '}
+            <a href="/source/PATENT_NOTICE.md.txt" className="text-emerald-300 hover:underline">
+              PATENT_NOTICE.md
+            </a>
+            . These licenses do not cover our names and logos.
+          </p>
         </section>
 
         <section>

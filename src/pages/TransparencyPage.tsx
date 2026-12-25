@@ -54,7 +54,7 @@ const SOURCE_FILES = [
   { name: 'src/pages/RegistryPage.tsx', desc: 'The registry page, where your browser makes and uses keys.' },
   { name: 'schema.sql', desc: 'Every database table.' },
   { name: 'SECURITY.md', desc: 'How to report a problem.' },
-  { name: 'PATENT_NOTICE.md', desc: 'U.S. Provisional App. No. 64/229,326 and the royalty-free pledge.' },
+  { name: 'PATENT_NOTICE.md', desc: 'U.S. Provisional App. No. 64/229,326 and the patent license, free for everyone.' },
   { name: 'LICENSE', desc: 'MIT License.' },
 ].map((f) => ({ ...f, href: `/source/${f.name.replace(/\//g, '-')}.txt` }));
 
@@ -524,14 +524,14 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
           </p>
         </div>
         <div className="glass-panel rounded-2xl p-5">
-          <div className="font-mono text-xs uppercase text-amber-300">Patent Pledge</div>
+          <div className="font-mono text-xs uppercase text-amber-300">Patent License</div>
           <h3 className="mt-2 font-display text-lg font-bold text-white">
-            Royalty-Free Open-Weight Pledge
+            Free for Everyone
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
             ACPAR is U.S. Patent Pending (Provisional App. No. <code>64/229,326</code>). ShareWeaver
-            LLC grants a worldwide, royalty-free patent pledge for personal, non-commercial,
-            academic, and qualifying open-source deployments.
+            LLC grants everyone a worldwide, royalty-free, irrevocable patent license, including for
+            commercial use. It ends only for someone who sues over ACPAR.
           </p>
         </div>
         <div className="glass-panel rounded-2xl p-5">

@@ -150,4 +150,4 @@ The most useful things right now are attempts to break the gate, independent wit
 
 ## License
 
-MIT: see [LICENSE](LICENSE). ACPAR is patent pending: see [PATENT_NOTICE.md](PATENT_NOTICE.md).
+Free for everyone, including commercial use. The code is under the [MIT License](LICENSE). ACPAR is patent pending, and the [patent license](PATENT_NOTICE.md) is free for everyone too.

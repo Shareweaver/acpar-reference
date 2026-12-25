@@ -308,41 +308,40 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
         <div className="max-w-3xl">
           <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-amber-300">
             <Scale className="h-4 w-4" />
-            Governance &amp; Sustainability // Open-Core + Patent Promise
+            Governance &amp; Sustainability // Free for Everyone
           </div>
           <h2 className="mt-2 font-display text-3xl font-bold text-white">
             Open-Source Licensing &amp; Federated Operations
           </h2>
           <p className="mt-2 text-slate-300">
-            Designed so everyday builders adopt ACPAR freely without surprise tollbooths, while
-            federated perimeter execution eliminates global datacenter bottlenecks.
+            Anyone may use ACPAR for free, and each operator runs their own gate.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Open-Core Licensing */}
+          {/* Licensing */}
           <div className="glass-panel rounded-2xl p-7 space-y-4">
             <h3 className="font-display text-xl font-bold text-white">
-              Protocol Licensing (Open-Core + Royalty-Free Pledge)
+              Free to Use, for Any Purpose
             </h3>
             <ul className="space-y-3 text-sm leading-relaxed text-slate-300">
               <li>
-                <strong className="text-white">Free &amp; Open-Source Core:</strong> The ACPAR
-                specification, <code className="text-emerald-300">did:acpar</code> schema, Sentry
-                gatekeeper reference code, and basic individual/small-scale agent registration at{' '}
-                <span className="text-white">openweightsource.com</span> are free and open source.
+                <strong className="text-white">Free for everyone:</strong> Individuals, companies of any
+                size, AI companies and governments may use ACPAR at no cost, in open-source and
+                commercial products alike. You do not need to ask, sign anything or pay.
               </li>
               <li>
-                <strong className="text-white">Royalty-Free Open-Weight Pledge:</strong> ShareWeaver
-                LLC grants a royalty-free patent license for non-commercial, personal, academic, and
-                qualifying open-source deployments—ensuring builders can adopt ACPAR without fear of
-                surprise tollbooths.
+                <strong className="text-white">The code:</strong> The specification, the Sentry gate and
+                this website&apos;s registry are published under the MIT License.
               </li>
               <li>
-                <strong className="text-white">Commercial / Closed-Source Protection:</strong>{' '}
-                Proprietary platforms, large enterprises, and sovereign governments integrating
-                ACPAR into commercial infrastructure or managed validator networks operate under a
-                separate commercial license or Service Level Agreement (SLA).
+                <strong className="text-white">The patent:</strong> ACPAR is patent pending. ShareWeaver
+                LLC grants everyone a worldwide, royalty-free, irrevocable license to it. The license
+                ends only for someone who sues, claiming that ACPAR infringes their own patent.
+              </li>
+              <li>
+                <strong className="text-white">The name:</strong> You are welcome to say that your product
+                works with ACPAR. Please do not suggest that we made or endorse it.
               </li>
             </ul>
           </div>
@@ -363,24 +362,24 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
             </p>
             <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
-                <div className="font-mono font-semibold text-emerald-400">1. BUILDERS ($0)</div>
+                <div className="font-mono font-semibold text-emerald-400">1. EVERYONE ($0)</div>
                 <p className="mt-1 text-slate-300">
                   Free spec, self-hosted Sentry code, and standard registration.
                 </p>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
-                <div className="font-mono font-semibold text-amber-300">2. ENTERPRISE (SLA)</div>
+                <div className="font-mono font-semibold text-amber-300">2. OPTIONAL PAID HELP</div>
                 <p className="mt-1 text-slate-300">
-                  Planned: hosted high-volume registration, dashboards and support.
+                  Planned: hosting, dashboards and support for those who want them. Never required.
                 </p>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
                 <div className="font-mono font-semibold text-sky-300">
-                  3. SOVEREIGN VALIDATORS
+                  3. GOVERNMENTS
                 </div>
                 <p className="mt-1 text-slate-300">
-                  Planned: annual license/retainer for dedicated deployment, custom policy-lattice
-                  configuration &amp; maintenance.
+                  The same free terms as everyone. Planned: paid setup and maintenance for those who want
+                  it.
                 </p>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
