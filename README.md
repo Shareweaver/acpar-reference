@@ -10,6 +10,9 @@ ACPAR lets you put a lock on your own AI server and decide which outside agents 
 
 **Status:** early and not independently audited. Read [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) before relying on it.
 
+**Running Ollama?** [deploy/](deploy/README.md) puts HTTPS and the gate in front of it with one command, on
+Linux, a VPS or a Mac.
+
 ## Protect Ollama in five minutes
 
 You need Node.js 20 or newer. These commands also work with vLLM, llama.cpp, LM Studio or any HTTP server.

@@ -1,0 +1,8 @@
+# On a Mac, Docker cannot use the graphics chip. Run the normal Ollama app instead, and
+# leave out the Ollama container.
+services:
+  gate:
+    environment:
+      - PROTECT_URL=http://host.docker.internal:11434
+  ollama:
+    profiles: [never]

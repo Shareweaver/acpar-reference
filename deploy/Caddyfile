@@ -1,0 +1,7 @@
+# Gets and renews an HTTPS certificate for DOMAIN. For "localhost" it makes a local one.
+{$DOMAIN} {
+	reverse_proxy gate:8788 {
+		# Send words as the model produces them.
+		flush_interval -1
+	}
+}

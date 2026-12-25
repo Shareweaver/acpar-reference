@@ -8,6 +8,8 @@
  *   DATA_DIR                ledger, log key and registration token (default ./data)
  *   PUBLIC_URL              the address agents use, e.g. https://ai.example.com
  *   PROTECT_URL             forward permitted requests here, e.g. http://127.0.0.1:11434 for Ollama
+ *   ALLOW_DIDS              agents you permit without registering them, separated by commas
+ *   ALLOW_PATHS             the only paths agents may use, separated by commas (default: all)
  *   UPSTREAM_REGISTRY_URL   also accept agents that this registry lists as active
  *   WARNING_FEEDS           operators whose warnings you follow: did:acpar:...=https://..., separated by commas
  *   WARNING_THRESHOLD       how many of them must agree before an agent is blocked (default: more than half)
@@ -19,9 +21,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
-import { generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex } from '../acpar/core.js';
+import { generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, sha256Hex } from '../acpar/core.js';
+import { forward, readBody } from '../acpar/forward.js';
 import { registryStatus } from '../acpar/gate.js';
 import { createRegistry } from '../acpar/service.js';
 import { followWarnings } from '../acpar/warnings.js';
@@ -31,10 +32,14 @@ const PORT = Number(process.env.PORT || 8788);
 const HOST = process.env.HOST || '127.0.0.1';
 const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
 const PUBLIC_URL = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).origin : '';
-const PROTECT_URL = (process.env.PROTECT_URL || '').replace(/\/+$/, '');
+const PROTECT_URL = process.env.PROTECT_URL ? new URL(process.env.PROTECT_URL).origin : '';
 const UPSTREAM = (process.env.UPSTREAM_REGISTRY_URL || '').replace(/\/+$/, '');
 const MAX_BODY = Number(process.env.MAX_BODY_MB || 10) * 1024 * 1024;
 const list = (name) => (process.env[name] || '').split(',').map((s) => s.trim()).filter(Boolean);
+const allowDids = list('ALLOW_DIDS');
+const allowPaths = list('ALLOW_PATHS');
+const badDid = allowDids.find((did) => !isDid(did));
+if (badDid) throw new Error(`ALLOW_DIDS has an invalid identifier: ${badDid}`);
 const feeds = list('WARNING_FEEDS').map((item) => {
   const at = item.indexOf('=');
   return { did: item.slice(0, at), url: new URL(item.slice(at + 1)).href };
@@ -58,7 +63,10 @@ const registry = createRegistry({
   store: await fileStore(path.join(DATA_DIR, 'ledger.jsonl')),
   logKey,
   audiences,
-  lookupPeer: UPSTREAM ? (did) => registryStatus(UPSTREAM, did) : null,
+  lookupPeer: async (did) => {
+    if (allowDids.includes(did)) return 'active';
+    return UPSTREAM ? registryStatus(UPSTREAM, did) : null;
+  },
   warningsAbout: feeds.length
     ? followWarnings({
         feeds,
@@ -74,25 +82,22 @@ function send(res, status, data) {
   res.end(JSON.stringify(data, null, 2));
 }
 
-async function readBody(req) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > MAX_BODY) return null;
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
-
 function hasToken(req) {
   const given = Buffer.from((req.headers.authorization || '').replace(/^Bearer /, ''));
   return given.length === token.length && crypto.timingSafeEqual(given, token);
 }
 
-const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'host', 'content-length', 'expect'];
+/** Only plain paths can match, so tricks such as /api/chat/../delete are refused. */
+function pathAllowed(url) {
+  const [plain] = url.split('?');
+  if (/%|\\|\/\/|\/\.\.?(\/|$)/.test(plain)) return false;
+  return !allowPaths.length || allowPaths.includes(plain);
+}
 
 async function proxy(req, res, body) {
+  if (!pathAllowed(req.url)) {
+    return send(res, 403, { ok: false, decision: 'BLOCK', reason: 'This path is not open to agents.' });
+  }
   // An agent signs for one address. If several are configured, use the one it signed for.
   const host = `${PUBLIC_URL ? new URL(PUBLIC_URL).protocol : 'http:'}//${req.headers.host}`;
   const result = await registry.authorize(req.headers[PROOF_HEADER.toLowerCase()], {
@@ -102,40 +107,13 @@ async function proxy(req, res, body) {
     bodySha256: await sha256Hex(body),
   });
   if (result.status !== 200) return send(res, result.status, result.body);
-
-  const headers = new Headers();
-  for (const [name, value] of Object.entries(req.headers)) {
-    if (!HOP_BY_HOP.includes(name) && !name.startsWith('x-acpar-')) headers.set(name, String(value));
-  }
-  headers.set('X-ACPAR-DID', result.body.did);
-  headers.set('Accept-Encoding', 'identity');
-  const abort = new AbortController();
-  res.on('close', () => abort.abort());
-  let upstream;
-  try {
-    upstream = await fetch(PROTECT_URL + req.url, {
-      method: req.method,
-      headers,
-      body: body.length ? body : undefined,
-      redirect: 'manual',
-      signal: abort.signal,
-    });
-  } catch {
-    return send(res, 502, { ok: false, error: 'The protected server did not answer.' });
-  }
-  const out = {};
-  for (const [name, value] of upstream.headers) {
-    if (!HOP_BY_HOP.includes(name) && name !== 'content-encoding') out[name] = value;
-  }
-  res.writeHead(upstream.status, out);
-  if (!upstream.body) return res.end();
-  return pipeline(Readable.fromWeb(upstream.body), res).catch(() => {});
+  return forward({ origin: PROTECT_URL, req, body, res, extra: { 'X-ACPAR-DID': result.body.did } });
 }
 
 async function handle(req, res) {
   if (!req.url.startsWith('/') || req.url.startsWith('//')) return send(res, 400, { ok: false, error: 'Bad request path.' });
   const url = new URL(req.url, audiences[0]);
-  const body = await readBody(req);
+  const body = await readBody(req, MAX_BODY);
   if (!body) return send(res, 413, { ok: false, error: 'Request body is too large.' });
 
   if (url.pathname === '/api/acpar/health') {

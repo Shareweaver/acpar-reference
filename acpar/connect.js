@@ -1,0 +1,43 @@
+/**
+ * Lets ordinary apps use a protected server. It listens on this computer only, signs each
+ * request with your key and passes it on. Point the app at http://127.0.0.1:<port>.
+ */
+
+import http from 'node:http';
+import { PROOF_HEADER, signRequest } from './core.js';
+import { forward, readBody } from './forward.js';
+
+const MAX_BODY = 100 * 1024 * 1024;
+
+export function startConnector({ key, origin, port }) {
+  const server = http.createServer(async (req, res) => {
+    const refuse = (status, error) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error }));
+    };
+    try {
+      const { port: actual } = server.address();
+      const local = [`127.0.0.1:${actual}`, `localhost:${actual}`];
+      // Without these two checks, any web page you visit could use your key.
+      if (!local.includes(req.headers.host)) return refuse(403, 'Use http://127.0.0.1.');
+      if (req.headers.origin || (req.headers['sec-fetch-site'] ?? 'none') !== 'none') {
+        return refuse(403, 'Web pages may not use this connection.');
+      }
+      if (!req.url.startsWith('/') || req.url.startsWith('//')) return refuse(400, 'Bad request path.');
+      const url = new URL(req.url, origin);
+      req.url = url.pathname + url.search;
+      const body = await readBody(req, MAX_BODY);
+      if (!body) return refuse(413, 'Request body is too large.');
+      const proof = await signRequest(key, { url: url.href, method: req.method, body });
+      await forward({ origin, req, body, res, extra: { [PROOF_HEADER]: proof, host: url.host } });
+    } catch (err) {
+      console.error(String(err));
+      if (res.headersSent) res.destroy();
+      else refuse(500, 'Could not sign the request.');
+    }
+  });
+  return new Promise((resolve, reject) => {
+    server.on('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server));
+  });
+}

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { auditLog, canonicalize, generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
+import { startConnector } from './connect.js';
 import { checkWarnings, REASONS, signWarnings } from './warnings.js';
 import { checkWitness, signWitness } from './witness.js';
 
@@ -17,6 +18,8 @@ const HELP = `Usage: node acpar/cli.js <command>
            [--scope a,b] [--token T]              T: a self-hosted node's registration token
   request  --key agent-key.json --url URL [--method POST] [--data '...']
                                                   sign and send one request
+  connect  --key agent-key.json --url https://ai.example.com [--port 11435]
+                                                  let ordinary apps on this computer use a protected server
   revoke   --key agent-key.json --registry URL    permanent, and only the key holder can do it
   warn     --key operator-key.json --feed warnings.json --about DID --reason REASON [--days 30]
                                                   add a warning to the file you publish
@@ -33,7 +36,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     witness: { type: 'string', multiple: true },
     ...Object.fromEntries(
-    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'feed', 'about', 'reason', 'days'].map(
+    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'feed', 'about', 'reason', 'days'].map(
       (n) => [n, { type: 'string' }]
     )
     ),
@@ -163,6 +166,14 @@ const commands = {
     });
     const headers = o.token ? { Authorization: `Bearer ${o.token}` } : {};
     console.log(JSON.stringify(await post(`${registry()}/api/acpar/register`, statement, headers), null, 2));
+  },
+
+  async connect() {
+    const origin = new URL(need('url')).origin;
+    const key = await readKey();
+    const server = await startConnector({ key, origin, port: Number(o.port || 11435) });
+    console.log(`Connected to ${origin} as ${key.did}\nPoint your apps at http://127.0.0.1:${server.address().port}`);
+    await new Promise(() => {}); // Runs until you press Ctrl+C.
   },
 
   async revoke() {
