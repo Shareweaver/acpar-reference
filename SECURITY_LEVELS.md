@@ -26,7 +26,7 @@ ACPAR borrows from the body: notice, surround, remember, and avoid attacking you
 | The gate | At level 1, three different kinds of rule-breaking within an hour put an agent on hold | Until you release it | Every strike needs the agent's own signature, so nobody can frame it |
 | Your guard (`GUARDS`) | One signed report puts an agent on hold | 24 hours | At most 3 holds an hour |
 | Your reporters (`REPORTERS`) | More than half, and at least 2, must agree | 24 hours | At most 3 holds an hour between them |
-| Other operators (`WARNING_FEEDS`) | At level 1, at least 2 must agree | Until they withdraw it or it expires | You choose whom to follow |
+| Other operators (`WARNING_FEEDS`) | At level 1, at least 2 must agree | Until they withdraw it or it expires. Stops new requests only, not an answer in progress | You choose whom to follow |
 
 Rule-breaking means asking for a path that is not open, or going over the request limit for a minute. The same path counts once an hour, so an ordinary app that keeps asking for something closed is refused, not held.
 
