@@ -57,6 +57,7 @@ test('command line, gate and protected AI server work together', async (t) => {
   const token = fs.readFileSync(path.join(dir, 'data', 'registration-token'), 'utf8');
   const done = await cli(...register, '--token', token);
   assert.equal(done.status, 0, done.stderr);
+  await new Promise((r) => setTimeout(r, 1100)); // proofs dated in the second the node started are refused
   assert.equal((await ask()).stdout, 'part one, part two');
   assert.equal(seen[0].url, '/api/generate?x=1');
   assert.equal(seen[0].body, '{"prompt":"hi"}');

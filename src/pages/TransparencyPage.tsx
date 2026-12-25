@@ -40,6 +40,7 @@ const SOURCE_FILES = [
   { name: 'acpar/service.js', desc: 'The registry rules: register, revoke, verify and the public log.' },
   { name: 'acpar/gate.js', desc: 'The check you can add to your own server. Runs entirely on your machine.' },
   { name: 'acpar/warnings.js', desc: 'Signed warnings that operators share with each other, with no central list.' },
+  { name: 'acpar/witness.js', desc: 'Lets outsiders sign what they saw, so a registry cannot show people different logs.' },
   { name: 'acpar/ots.js', desc: 'Submits log states to public OpenTimestamps calendars.' },
   { name: 'acpar/cli.js', desc: 'Command-line tool: make keys, sign requests and audit the entire log.' },
   { name: 'acpar/acpar.py', desc: 'The same request signing and checking for Python.' },

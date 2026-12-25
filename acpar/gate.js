@@ -3,7 +3,7 @@
  * (Cloudflare Workers, Deno, Bun, Hono, Next.js and similar).
  *
  * Signatures are checked HERE, on your machine. In "registered" mode the only thing
- * a registry learns is which identifier you looked up, at most once a minute.
+ * a registry learns is which identifiers you look up.
  *
  *   const gate = createGate({ audience: 'https://api.example.com', allow: ['did:acpar:...'] });
  *   const result = await gate(request);
@@ -34,12 +34,15 @@ export async function registryStatus(registry, did) {
  *   registry: 'https'  any identifier that registry lists as active
  *   anyValidKey: true  any correctly signed request, when you only need a stable identity
  *
+ * cacheSeconds: how long an "active" answer from the registry is reused (default 10).
+ * Use 0 to ask every time, so a revocation applies at once.
+ *
  * warningsAbout: optional, from followWarnings() in warnings.js. Blocks agents that operators
  * you follow have warned about.
  *
  * claimNonce: replace this if you run more than one process, so replays are caught across all.
  */
-export function createGate({ audience, allow, registry, anyValidKey, warningsAbout, claimNonce = memoryNonceStore() }) {
+export function createGate({ audience, allow, registry, anyValidKey, warningsAbout, cacheSeconds = 10, claimNonce = memoryNonceStore() }) {
   if (!audience) throw new Error('createGate needs an audience, such as https://api.example.com');
   if ([allow, registry, anyValidKey].filter(Boolean).length !== 1) {
     throw new Error('createGate needs exactly one of: allow, registry, anyValidKey.');
@@ -60,7 +63,7 @@ export function createGate({ audience, allow, registry, anyValidKey, warningsAbo
     if (hit && hit.until > Date.now()) return hit.active;
     const active = (await registryStatus(registry, did)) === 'active';
     if (cache.size > 10_000) cache.clear();
-    if (active) cache.set(did, { active, until: Date.now() + 60_000 });
+    if (active) cache.set(did, { active, until: Date.now() + cacheSeconds * 1000 });
     return active;
   }
 

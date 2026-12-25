@@ -232,13 +232,16 @@ export async function checkRequest(proof, expected, { permit, claimNonce }) {
 }
 
 /** Replay protection for a single process. Fails closed when full. */
-export function memoryNonceStore({ max = 100_000 } = {}) {
+export function memoryNonceStore({ max = 100_000, startedAt = nowSeconds() } = {}) {
   const seen = new Map();
-  const startedAt = nowSeconds();
-  return (key, expiresAt) => {
+  return async (key, expiresAt) => {
+    // A restart forgets earlier nonces, so refuse proofs dated up to that moment. An agent
+    // with a fast clock can date a proof ahead, so hold it until its own time has come.
+    // Otherwise it could be used now and again after a restart.
+    const iat = expiresAt - MAX_AGE_SECONDS - 1;
+    if (iat <= startedAt || seen.has(key)) return false;
+    while (iat > nowSeconds()) await new Promise((r) => setTimeout(r, 250));
     const now = nowSeconds();
-    // A restart forgets earlier nonces, so refuse proofs signed before it.
-    if (expiresAt - MAX_AGE_SECONDS - 1 < startedAt) return false;
     if (seen.has(key)) return false;
     if (seen.size >= max) {
       for (const [k, exp] of seen) if (exp < now) seen.delete(k);
@@ -328,19 +331,27 @@ export async function verifyTreeHead(signed, logKeyHex) {
 /**
  * Rebuilds the log from its public entries. Checks every agent signature, every
  * leaf and the root. `previous` is an older tree head you saved: passing it proves
- * the operator has not rewritten history since then.
+ * the operator has not rewritten history since then. `seen` lists tree heads reported by
+ * witnesses, as { size, root, name }: a mismatch means people are being shown different logs.
  */
-export async function auditLog(entries, head, logKeyHex, previous = null) {
+export async function auditLog(entries, head, logKeyHex, previous = null, seen = []) {
   if (!(await verifyTreeHead(head, logKeyHex))) fail('Tree head signature is not valid.');
   if (previous && !(await verifyTreeHead(previous, logKeyHex))) fail('Saved tree head was signed by a different log key.');
   const { size, root } = head.payload;
   if (previous && previous.payload.size > size) fail('The log has shrunk since your saved tree head.');
+  const ahead = seen.find((w) => w.size > size);
+  if (ahead) fail(`SPLIT LOG: ${ahead.name} saw ${ahead.size} entries, but you were shown only ${size}.`);
   if (entries.length !== size) fail('The log is missing entries.');
   const status = new Map();
   let peaks = [];
   const checkPrevious = async (n) => {
     if (previous && previous.payload.size === n && (await rootFromPeaks(peaks)) !== previous.payload.root) {
       fail('HISTORY WAS REWRITTEN: the log does not match your saved tree head.');
+    }
+    for (const w of seen) {
+      if (w.size === n && w.root !== (await rootFromPeaks(peaks))) {
+        fail(`SPLIT LOG: ${w.name} saw a different log at entry ${n}.`);
+      }
     }
   };
   await checkPrevious(0);

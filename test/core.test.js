@@ -19,12 +19,12 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'acpar-'));
 const profile = { name: 'a', operator: 'o', model: 'm', weights: `sha256:${'0'.repeat(64)}`, scope: [] };
 const expected = async (o = {}) => ({ audience: AUD, method: 'POST', path: '/v1?x=1', bodySha256: await sha256Hex('hi'), ...o });
 const proofFor = (key) => signRequest(key, { url: `${AUD}/v1?x=1`, method: 'POST', body: 'hi' });
-const open = () => ({ permit: () => true, claimNonce: memoryNonceStore() });
+const open = () => ({ permit: () => true, claimNonce: memoryNonceStore({ startedAt: 0 }) });
 
 async function registry() {
   const logKey = await newKey();
-  const file = path.join(tmp(), 'ledger.json');
-  const r = createRegistry({ store: fileStore(file), logKey, audiences: [AUD] });
+  const file = path.join(tmp(), 'ledger.jsonl');
+  const r = createRegistry({ store: await fileStore(file, { claimNonce: memoryNonceStore({ startedAt: 0 }) }), logKey, audiences: [AUD] });
   const call = (method, p, body) => r.handle(method, new URL(`${AUD}/api/acpar/${p}`), body);
   return { r, call, logKey, file };
 }
@@ -62,6 +62,16 @@ test('knowing a public identifier is not enough', async () => {
   for (const bad of [undefined, '', 'junk', victim.did, {}, { payload: null }, { payload: { did: victim.did } }]) {
     await assert.rejects(checkRequest(bad, await expected(), open()));
   }
+});
+
+test('a proof cannot be replayed across a restart, even if its clock ran fast', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const expiry = (iat) => iat + 121;
+  assert.equal(await memoryNonceStore()('old', expiry(now)), false, 'dated before or at the restart');
+  const store = memoryNonceStore({ startedAt: now - 60 });
+  assert.equal(await store('ahead', expiry(now + 2)), true);
+  assert.ok(Date.now() / 1000 >= now + 2, 'accepted only once its time has come');
+  assert.equal(await memoryNonceStore()('ahead', expiry(now + 2)), false, 'refused after a restart');
 });
 
 test('strangers do not use up replay storage', async () => {
@@ -124,9 +134,23 @@ test('an audit catches edited, removed and rewritten entries', async () => {
 });
 
 test('a damaged ledger file stops the server instead of starting empty', async () => {
-  const file = path.join(tmp(), 'ledger.json');
-  fs.writeFileSync(file, '{"version":1,"agen');
-  assert.throws(() => fileStore(file));
+  const { call, file } = await registry();
+  const key = await newKey();
+  await call('POST', 'register', await signStatement(key, 'register', AUD, profile));
+  await call('POST', 'revoke', await signStatement(key, 'revoke', AUD));
+  const good = fs.readFileSync(file, 'utf8');
+  assert.equal((await fileStore(file)).getAgent(key.did).status, 'revoked', 'survives a restart');
+
+  const [first, second] = good.split('\n');
+  for (const bad of [`${second}\n`, `${first}\nnot json\n`, good.replace('model\\":\\"m', 'model\\":\\"x'), good.replace('"revoke"', '"register"')]) {
+    fs.writeFileSync(file, bad);
+    await assert.rejects(fileStore(file));
+  }
+
+  // A write cut short by a crash was never confirmed, so only that line is dropped.
+  fs.writeFileSync(file, `${good}{"seq":3,"cre`);
+  assert.equal((await fileStore(file)).lastEntry().seq, 2);
+  assert.equal(fs.readFileSync(file, 'utf8'), good);
 });
 
 test('Merkle roots and proofs match RFC 6962', async () => {
@@ -152,7 +176,7 @@ test('canonical JSON sorts keys and refuses ambiguous values', () => {
 
 test('the drop-in gate enforces its allow list', async () => {
   const [a, b] = [await newKey(), await newKey()];
-  const gate = createGate({ audience: AUD, allow: [a.did] });
+  const gate = createGate({ audience: AUD, allow: [a.did], claimNonce: memoryNonceStore({ startedAt: 0 }) });
   const send = async (key) =>
     gate(new Request(`${AUD}/v1?x=1`, { method: 'POST', body: 'hi', headers: { 'X-ACPAR-Proof': await proofFor(key) } }));
   assert.equal((await send(a)).ok, true);
@@ -184,13 +208,16 @@ test('Python and JavaScript accept each other', async (t) => {
   const fromPython = py('print(acpar.sign_request(acpar.load_key(sys.argv[1]), sys.argv[2], "POST", b"hi"))', keyPath, `${AUD}/v1?x=1`);
   assert.equal((await checkRequest(fromPython, await expected(), open())).did, key.did);
   const out = py(
-    `g = acpar.Gate(sys.argv[1], {sys.argv[2]}); g._started -= 60
+    `shared = [acpar.Gate(sys.argv[1], {sys.argv[2]}, claim_nonce=acpar.SqliteNonces(sys.argv[4])) for _ in range(2)]
+g, other = shared
 print(g.check(sys.argv[3], "POST", "/v1?x=1", b"hi"))
 tests = [("POST", "/v1?x=1", b"hi"), ("POST", "/v1?x=1", b"no"), ("GET", "/v1?x=1", b"hi"), ("POST", "/", b"hi")]
 for m, p, b in tests:
     try: g.check(sys.argv[3], m, p, b); print("ALLOWED")
-    except acpar.AcparError as e: print("blocked")`,
-    AUD, key.did, await proofFor(key)
+    except acpar.AcparError as e: print("blocked")
+try: other.check(sys.argv[3], "POST", "/v1?x=1", b"hi"); print("ALLOWED")
+except acpar.AcparError as e: print("blocked")`,
+    AUD, key.did, await proofFor(key), path.join(dir, 'nonces.db')
   );
-  assert.equal(out, [key.did, 'blocked', 'blocked', 'blocked', 'blocked'].join('\n'));
+  assert.equal(out, [key.did, 'blocked', 'blocked', 'blocked', 'blocked', 'blocked'].join('\n'));
 });

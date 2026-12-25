@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
-import { generateKeyFile, loadKeyFile, signPayload, signRequest } from '../acpar/core.js';
+import { generateKeyFile, loadKeyFile, memoryNonceStore, signPayload, signRequest } from '../acpar/core.js';
 import { createGate } from '../acpar/gate.js';
 import { checkWarnings, followWarnings, signWarnings } from '../acpar/warnings.js';
 
@@ -45,7 +45,7 @@ test('warnings from followed operators block an agent once enough agree', async 
   assert.equal(await settled(f, bad.did), null, 'a warning can be withdrawn');
 
   const audience = 'https://gate.example';
-  const gate = createGate({ audience, anyValidKey: true, warningsAbout: follow({ threshold: 1 }) });
+  const gate = createGate({ audience, anyValidKey: true, warningsAbout: follow({ threshold: 1 }), claimNonce: memoryNonceStore({ startedAt: 0 }) });
   const send = async (key) =>
     gate(new Request(`${audience}/x`, { headers: { 'X-ACPAR-Proof': await signRequest(key, { url: `${audience}/x` }) } }));
   assert.match((await send(bad)).reason, /warned about this agent \(spam\)/);

@@ -1,5 +1,6 @@
 # Re-audits the public log every day and keeps a dated copy of its state.
-# In a fork, set the repository variable ACPAR_WITNESS to "on" to run your own witness.
+# To run your own witness, fork this repository, set the repository variable ACPAR_WITNESS to "on",
+# and save a key made with `node acpar/cli.js keygen` as the repository secret WITNESS_KEY.
 name: Witness the public log
 
 on:
@@ -19,7 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/anchor-sth.js
+      - name: Audit, sign and stamp
+        env:
+          WITNESS_KEY: ${{ secrets.WITNESS_KEY }}
+        run: |
+          if [ -n "$WITNESS_KEY" ]; then
+            export WITNESS_KEY_FILE="$RUNNER_TEMP/witness-key.json"
+            (umask 077 && printf '%s' "$WITNESS_KEY" > "$WITNESS_KEY_FILE")
+          fi
+          node scripts/anchor-sth.js
       - name: Save the new state
         run: |
           git config user.name "acpar-witness"

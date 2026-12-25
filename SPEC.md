@@ -39,7 +39,7 @@ A gate must refuse the request unless all of these are true:
 3. The signature is valid for the key inside `did`.
 4. `method`, `path` and `body` match the request that arrived.
 5. The gate's own rules permit `did`.
-6. This `did` and `nonce` pair has not been accepted before. The gate must remember it until the proof expires. After losing that memory, it must refuse proofs signed earlier.
+6. This `did` and `nonce` pair has not been accepted before. The gate must remember it until the proof expires. After losing that memory, it must refuse every proof that could have been accepted before, including one dated ahead by a fast clock. A simple way is to hold such a proof until its `iat` has passed before accepting it.
 
 A gate must take the expected values from its own configuration and the actual request, never from the agent. If any check cannot be completed, it must refuse.
 
@@ -73,6 +73,12 @@ A tree head is a signed statement made with the registry's log key:
 | `GET /api/acpar/anchor` | latest OpenTimestamps submission (Cloudflare version only) |
 
 `verify` is for testing and for gates that share one registry. Other gates should check signatures themselves with `acpar/gate.js` or `acpar/acpar.py`.
+
+## Witnesses (optional)
+
+A witness re-checks a registry's whole log and publishes `{ "type": "witness", "did": "<witness>", "registry": "<origin>", "iat": 1798156800, "head": <signed tree head> }`, signed with the witness's own key.
+
+An auditor downloads witness statements first and the log second. The log must be at least as long as each witnessed head, and must have the same root at that size. If not, the registry has shown different logs to different people, and the two signed tree heads are evidence.
 
 ## Shared warnings (optional)
 

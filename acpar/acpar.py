@@ -12,10 +12,12 @@ Gate:
 """
 
 import base64
+import contextlib
 import hashlib
 import json
 import re
 import secrets
+import sqlite3
 import threading
 import time
 from urllib.parse import urlsplit
@@ -74,12 +76,63 @@ def sign_request(key, url: str, method: str = "GET", body: bytes = b"") -> str:
     return _b64(canonicalize(signed).encode())
 
 
-class Gate:
-    """Allows only the identifiers in `allow`. Replay memory covers this one process."""
+class MemoryNonces:
+    """Remembers used proofs in this process. Refuses everything new when full."""
 
-    def __init__(self, audience: str, allow, max_nonces: int = 100_000):
-        self.audience, self.allow, self.max_nonces = audience, set(allow), max_nonces
-        self._seen, self._lock, self._started = {}, threading.Lock(), int(time.time())
+    def __init__(self, limit: int = 100_000, started_at: int = None):
+        self._limit, self._seen, self._lock = limit, {}, threading.Lock()
+        self._started = int(time.time()) if started_at is None else started_at
+
+    def __call__(self, key: str, expires_at: int) -> bool:
+        # A restart forgets earlier proofs, so refuse any dated up to that moment. Hold a proof
+        # dated ahead until its time has come, or it could be used again after a restart.
+        iat = expires_at - MAX_AGE - 1
+        if iat <= self._started:
+            return False
+        while iat > time.time():
+            time.sleep(0.25)
+        now = int(time.time())
+        with self._lock:
+            if key in self._seen:
+                return False
+            if len(self._seen) >= self._limit:
+                self._seen = {k: exp for k, exp in self._seen.items() if exp >= now}
+                if len(self._seen) >= self._limit:
+                    return False
+            self._seen[key] = expires_at
+            return True
+
+
+class SqliteNonces:
+    """Remembers used proofs in a file shared by every worker on this machine."""
+
+    def __init__(self, path: str):
+        self._path = path
+        with self._open() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS nonces (key TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)")
+
+    def _open(self):
+        return contextlib.closing(sqlite3.connect(self._path, timeout=5, isolation_level=None))
+
+    def __call__(self, key: str, expires_at: int) -> bool:
+        with self._open() as db:
+            db.execute("DELETE FROM nonces WHERE expires_at < ?", (int(time.time()) - 60,))
+            return db.execute("INSERT OR IGNORE INTO nonces VALUES (?, ?)", (key, expires_at)).rowcount == 1
+
+
+class Gate:
+    """Allows only the identifiers in `allow`.
+
+    By default, used proofs are remembered in this one process. If you run several workers,
+    pass claim_nonce=SqliteNonces("nonces.db") so a proof used at one is refused by all.
+    For several machines, pass your own function: claim_nonce(key: str, expires_at: int) must
+    return True only the first time any of them sees that key. In Redis, for example:
+        lambda key, exp: bool(redis.set(key, 1, nx=True, exat=exp))
+    """
+
+    def __init__(self, audience: str, allow, claim_nonce=None):
+        self.audience, self.allow = audience, set(allow)
+        self._claim_nonce = claim_nonce or MemoryNonces()
 
     def check(self, header: str, method: str, path: str, body: bytes = b"") -> str:
         try:
@@ -114,16 +167,6 @@ class Gate:
             raise AcparError("The proof could not be read.") from None
         if p["did"] not in self.allow:
             raise AcparError("This agent is not permitted.")
-        self._claim((p["did"], p["nonce"]), p["iat"], now)
+        if self._claim_nonce(f'{p["did"]}|{p["nonce"]}', p["iat"] + MAX_AGE + 1) is not True:
+            raise AcparError("This proof was already used.")
         return p["did"]
-
-    def _claim(self, key, iat, now):
-        with self._lock:
-            # A restart forgets earlier proofs, so refuse any signed before it.
-            if iat < self._started or key in self._seen:
-                raise AcparError("This proof was already used.")
-            if len(self._seen) >= self.max_nonces:
-                self._seen = {k: t for k, t in self._seen.items() if t >= now - MAX_AGE}
-                if len(self._seen) >= self.max_nonces:
-                    raise AcparError("Too many requests.")
-            self._seen[key] = iat

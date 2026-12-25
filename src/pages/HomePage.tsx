@@ -327,7 +327,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               {
                 num: 'L3',
                 title: 'Tamper-Evident Public Log',
-                body: 'Works today: a signed Merkle log anyone can re-check from start to finish, stamped with OpenTimestamps. Planned: independent witnesses.',
+                body: 'Works today: a signed Merkle log anyone can re-check from start to finish, stamped with OpenTimestamps. Wanted: independent witnesses.',
               },
               {
                 num: 'L4',

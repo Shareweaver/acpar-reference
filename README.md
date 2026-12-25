@@ -104,9 +104,21 @@ npm run deploy
 
 This also deploys the openweightsource.com website in `src/`, so change its content first.
 
+### Be a witness
+
+A registry could show different logs to different people. Witnesses catch that. You check the log with your own key and publish what you saw:
+
+```bash
+node acpar/cli.js keygen --out witness-key.json
+node acpar/cli.js witness --key witness-key.json --registry https://openweightsource.com \
+  --state audit.json --out witness.json
+```
+
+Host `witness.json` anywhere and run the command daily. Anyone can then compare: `node acpar/cli.js audit --registry https://openweightsource.com --witness did:acpar:...=https://you.example/witness.json`. On GitHub, a fork can do this for you: see `.github/workflows/witness.yml`.
+
 ## Help wanted
 
-The most useful things right now are attempts to break the gate, independent witnesses (run `scripts/anchor-sth.js` on a schedule), and versions in other languages. Please open an issue. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+The most useful things right now are attempts to break the gate, independent witnesses, and versions in other languages. Please open an issue. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

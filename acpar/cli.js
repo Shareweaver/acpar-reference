@@ -7,6 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { auditLog, canonicalize, generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
 import { checkWarnings, REASONS, signWarnings } from './warnings.js';
+import { checkWitness, signWitness } from './witness.js';
 
 const HELP = `Usage: node acpar/cli.js <command>
 
@@ -21,16 +22,22 @@ const HELP = `Usage: node acpar/cli.js <command>
                                                   add a warning to the file you publish
   unwarn   --key operator-key.json --feed warnings.json --about DID
   refresh  --key operator-key.json --feed warnings.json     sign the same list again before it expires
-  audit    --registry URL [--state audit.json]    recheck the entire public log on this computer
+  audit    --registry URL [--state audit.json] [--witness DID=URL ...]
+                                                  recheck the entire public log on this computer
+  witness  --key witness-key.json --registry URL --state audit.json --out witness.json
+                                                  audit, then sign what you saw for others to compare
 `;
 
 const { positionals, values: o } = parseArgs({
   allowPositionals: true,
-  options: Object.fromEntries(
+  options: {
+    witness: { type: 'string', multiple: true },
+    ...Object.fromEntries(
     ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'feed', 'about', 'reason', 'days'].map(
       (n) => [n, { type: 'string' }]
     )
-  ),
+    ),
+  },
 });
 
 const need = (name) => o[name] || stop(`Missing --${name}.`);
@@ -82,6 +89,51 @@ async function editFeed(change) {
   fs.writeFileSync(file, `${canonicalize(signed)}\n`);
   const until = new Date(signed.payload.exp * 1000).toISOString().slice(0, 10);
   console.log(`${signed.payload.list.length} warning(s), valid until ${until}. Publish ${file}, for example on your website or GitHub.`);
+}
+
+async function loadWitnesses() {
+  const list = [];
+  for (const item of o.witness || []) {
+    const at = item.indexOf('=');
+    list.push({ did: item.slice(0, at), signed: await call(item.slice(at + 1)) });
+  }
+  return list;
+}
+
+/** Returns the checked tree head, or null for an empty log. Stops the program on any problem. */
+async function runAudit() {
+  const state = o.state && fs.existsSync(o.state) ? JSON.parse(fs.readFileSync(o.state, 'utf8')) : null;
+  // Witnesses first: anything they saw must already be in the log we fetch next.
+  const witnesses = await loadWitnesses();
+  const { logKey, treeHead: head } = await call(`${registry()}/api/acpar/ledger`);
+  if (!logKey) stop('This registry has no log key, so its log cannot be audited.');
+  if (state && state.logKey !== logKey) stop('WARNING: the log key changed since your last audit.');
+  const seen = [];
+  for (const { did, signed } of witnesses) {
+    seen.push({ ...(await checkWitness(signed, did, registry(), logKey)), name: `witness ${did.slice(10, 18)}` });
+  }
+  if (!head) {
+    if (state || seen.length) stop('WARNING: the log is empty, but it was not before.');
+    console.log('The log is empty.');
+    return null;
+  }
+  if (!(await verifyTreeHead(head, logKey))) stop('Tree head signature is not valid.');
+  const entries = [];
+  while (entries.length < head.payload.size) {
+    const page = (await call(`${registry()}/api/acpar/entries?start=${entries.length + 1}`)).entries;
+    if (!page.length) break;
+    entries.push(...page);
+  }
+  entries.length = Math.min(entries.length, head.payload.size);
+  const { size, root, status } = await auditLog(entries, head, logKey, state?.head, seen);
+  if (o.state) fs.writeFileSync(o.state, `${JSON.stringify({ logKey, head }, null, 2)}\n`);
+  const active = [...status.values()].filter((s) => s === 'active').length;
+  console.log(`OK: ${size} entries, ${active} active agents, every signature valid.\nRoot ${root}`);
+  if (state) console.log(`History is unchanged since your last audit at ${state.head.payload.size} entries.`);
+  for (const w of seen) {
+    console.log(`Matches ${w.name}, which saw ${w.size} entries on ${new Date(w.iat * 1000).toISOString().slice(0, 10)}.`);
+  }
+  return head;
 }
 
 const commands = {
@@ -147,28 +199,16 @@ const commands = {
   refresh: () => editFeed((list) => list),
 
   async audit() {
-    const state = o.state && fs.existsSync(o.state) ? JSON.parse(fs.readFileSync(o.state, 'utf8')) : null;
-    const ledger = await call(`${registry()}/api/acpar/ledger`);
-    if (!ledger.logKey) stop('This registry has no log key, so its log cannot be audited.');
-    if (state && state.logKey !== ledger.logKey) stop('WARNING: the log key changed since your last audit.');
-    if (!ledger.treeHead) {
-      if (state) stop('WARNING: the log is empty, but it was not at your last audit.');
-      return console.log('The log is empty.');
-    }
-    const head = ledger.treeHead;
-    if (!(await verifyTreeHead(head, ledger.logKey))) stop('Tree head signature is not valid.');
-    const entries = [];
-    while (entries.length < head.payload.size) {
-      const page = (await call(`${registry()}/api/acpar/entries?start=${entries.length + 1}`)).entries;
-      if (!page.length) break;
-      entries.push(...page);
-    }
-    entries.length = Math.min(entries.length, head.payload.size);
-    const { size, root, status } = await auditLog(entries, head, ledger.logKey, state?.head);
-    if (o.state) fs.writeFileSync(o.state, `${JSON.stringify({ logKey: ledger.logKey, head }, null, 2)}\n`);
-    const active = [...status.values()].filter((s) => s === 'active').length;
-    console.log(`OK: ${size} entries, ${active} active agents, every signature valid.\nRoot ${root}`);
-    if (state) console.log(`History is unchanged since your last audit at ${state.head.payload.size} entries.`);
+    await runAudit();
+  },
+
+  async witness() {
+    const key = await readKey();
+    need('state');
+    const head = await runAudit();
+    if (!head) return;
+    fs.writeFileSync(need('out'), `${canonicalize(await signWitness(key, registry(), head))}\n`);
+    console.log(`Signed as ${key.did}. Publish ${o.out} where others can download it.`);
   },
 };
 

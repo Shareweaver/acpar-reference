@@ -1,42 +1,81 @@
-/** Registry storage in one JSON file, for a single self-hosted process. */
+/**
+ * Registry storage for a single self-hosted process: one append-only file, one entry per line.
+ * Earlier lines are never rewritten. The whole log is re-checked every time the server starts.
+ */
 
 import fs from 'node:fs';
-import { memoryNonceStore } from '../acpar/core.js';
+import { appendPeak, leafHash, memoryNonceStore, rootFromPeaks } from '../acpar/core.js';
 
-export function fileStore(file) {
-  // A damaged ledger must stop the server. Starting empty would erase revocations.
-  const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { version: 1, agents: {}, log: [] };
-  if (data.version !== 1 || !Array.isArray(data.log) || !data.agents) throw new Error(`Unrecognised ledger file: ${file}`);
-  const publicEntry = ({ peaks, ...rest }) => rest;
-  const getAgent = (did) => (Object.hasOwn(data.agents, did) ? data.agents[did] : null);
+function readLines(file) {
+  if (!fs.existsSync(file)) return [];
+  const text = fs.readFileSync(file, 'utf8');
+  const end = text.lastIndexOf('\n') + 1;
+  if (end < text.length) {
+    // The last write was cut off by a crash. It was never confirmed to anyone, so drop it.
+    console.error(JSON.stringify({ event: 'dropped_unfinished_entry', file }));
+    fs.truncateSync(file, Buffer.byteLength(text.slice(0, end)));
+  }
+  return text.slice(0, end).split('\n').slice(0, -1);
+}
+
+export async function fileStore(file, { claimNonce = memoryNonceStore() } = {}) {
+  const agents = new Map();
+  const log = [];
+  let peaks = [];
+
+  function apply({ profile, ...entry }) {
+    const agent = profile
+      ? { did: entry.did, created_at: entry.created_at, profile, status: 'active' }
+      : { ...agents.get(entry.did), status: 'revoked' };
+    agents.set(entry.did, agent);
+    log.push(entry);
+  }
+
+  for (const line of readLines(file)) {
+    // Any damage must stop the server. Skipping a line could erase a revocation.
+    const row = JSON.parse(line);
+    peaks = await appendPeak(peaks, await leafHash(row.leaf));
+    const p = JSON.parse(row.leaf).statement.payload;
+    const { name, operator, model, weights, scope } = p;
+    const profile = p.type === 'register' ? JSON.stringify({ name, operator, model, weights, scope }) : null;
+    const intact =
+      row.seq === log.length + 1 &&
+      row.did === p.did &&
+      row.event_type === p.type &&
+      row.profile === profile &&
+      row.merkle_root === (await rootFromPeaks(peaks));
+    if (!intact) throw new Error(`The ledger was changed or damaged at line ${log.length + 1}: ${file}`);
+    apply(row);
+  }
 
   return {
-    getAgent,
-    lastEntry: () => data.log.at(-1) || null,
-    append(entry, profile) {
-      if (entry.seq !== data.log.length + 1) return false;
-      const agent = profile
-        ? { did: entry.did, created_at: entry.created_at, profile, status: 'active' }
-        : { ...getAgent(entry.did), status: 'revoked' };
-      const next = { version: 1, agents: { ...data.agents, [entry.did]: agent }, log: [...data.log, entry] };
-      const tmp = `${file}.tmp`;
-      const fd = fs.openSync(tmp, 'w', 0o600);
-      fs.writeSync(fd, JSON.stringify(next));
-      fs.fsyncSync(fd);
-      fs.closeSync(fd);
-      fs.renameSync(tmp, file);
-      data.agents = next.agents;
-      data.log = next.log;
+    getAgent: (did) => agents.get(did) || null,
+    lastEntry: () => (log.length ? { ...log.at(-1), peaks: JSON.stringify(peaks) } : null),
+    append({ peaks: nextPeaks, ...entry }, profile) {
+      if (entry.seq !== log.length + 1) return false;
+      const row = { ...entry, profile };
+      const before = fs.existsSync(file) ? fs.statSync(file).size : 0;
+      const fd = fs.openSync(file, 'a', 0o600);
+      try {
+        fs.writeFileSync(fd, `${JSON.stringify(row)}\n`);
+        fs.fsyncSync(fd);
+      } catch (err) {
+        fs.ftruncateSync(fd, before);
+        throw err;
+      } finally {
+        fs.closeSync(fd);
+      }
+      apply(row);
+      peaks = JSON.parse(nextPeaks);
       return true;
     },
-    claimNonce: memoryNonceStore(),
+    claimNonce,
     stats() {
-      const all = Object.values(data.agents);
-      const active = all.filter((a) => a.status === 'active').length;
-      return { total: all.length, active, revoked: all.length - active };
+      const active = [...agents.values()].filter((a) => a.status === 'active').length;
+      return { total: agents.size, active, revoked: agents.size - active };
     },
-    recent: (limit) => data.log.slice(-limit).reverse().map(publicEntry),
-    entries: (start, limit) => data.log.slice(start - 1, start - 1 + limit).map(publicEntry),
-    leafHashes: (size) => data.log.slice(0, size).map((e) => e.leaf_hash),
+    recent: (limit) => log.slice(-limit).reverse(),
+    entries: (start, limit) => log.slice(start - 1, start - 1 + limit),
+    leafHashes: (size) => log.slice(0, size).map((e) => e.leaf_hash),
   };
 }

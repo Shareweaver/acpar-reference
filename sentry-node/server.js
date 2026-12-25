@@ -55,7 +55,7 @@ const logKey = await loadKeyFile(JSON.parse(secretFile('log-key.json', () => new
 const token = Buffer.from(secretFile('registration-token', () => crypto.randomBytes(32).toString('hex')));
 
 const registry = createRegistry({
-  store: fileStore(path.join(DATA_DIR, 'ledger.json')),
+  store: await fileStore(path.join(DATA_DIR, 'ledger.jsonl')),
   logKey,
   audiences,
   lookupPeer: UPSTREAM ? (did) => registryStatus(UPSTREAM, did) : null,

@@ -274,7 +274,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               </li>
               <li className="flex gap-2.5">
                 <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold uppercase text-amber-300">Planned</span>
-                <span>Independent witnesses run by people other than us.</span>
+                <span>The first independent witnesses. The software works today, and we need people other than us to run it.</span>
               </li>
             </ul>
           </article>

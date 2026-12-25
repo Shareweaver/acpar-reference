@@ -13,20 +13,21 @@ Please read this before relying on ACPAR. It has had **no independent security a
 
 ## Weak points
 
-- **We can still delay or refuse a registration** on our own registry, or show different logs to different people. We cannot forge a registration or revocation. Comparing audits between people is what exposes a split log, and no independent witnesses run yet.
+- **We can still delay or refuse a registration** on our own registry, or show different logs to different people. We cannot forge a registration or revocation. Comparing with independent witnesses exposes a split log. The witness software exists, but **nobody independent is running a witness yet**. Until someone does, this protection is only potential.
 - **Whoever holds the log key can rewrite the log.** An audit detects that only if you saved an earlier tree head.
 - **A new OpenTimestamps file is a calendar's promise.** It is confirmed in Bitcoin hours later, and you need to run `ots upgrade` and `ots verify` to check that.
-- **Gates that use a registry remember an "active" answer for up to a minute,** so a revocation can take that long to apply.
-- **Replay memory covers one process.** If you run several copies of a gate, give them shared storage through `claimNonce`. The Python version does not support this yet.
+- **A gate that asks a registry reuses an "active" answer for 10 seconds,** so a revocation can take that long to apply. Set `cacheSeconds: 0` to ask every time. Allow lists change only when you edit them.
+- **Agents with a fast clock wait.** A gate using in-memory replay protection holds a request dated ahead for up to 30 seconds. Keep clocks synchronized.
+- **Replay memory covers one process.** If you run several copies of a gate, give them shared storage: `claimNonce` in JavaScript, or `SqliteNonces` or your own `claim_nonce` in Python. The self-hosted node must run as a single process.
 - **Shared warnings are opinions.** An operator can be wrong or malicious, and an agent can make a new key to escape a warning. Follow people you trust, require several to agree, and use an allow list for anything sensitive.
 - **A gate cannot tell when a warning file is being held back.** If a feed stops loading, the last good copy is used until it expires. After a restart, warnings from a feed that is down are missing.
 - **The Python version does not follow shared warnings yet.**
 - **Registry entries are public and permanent.** Do not put personal information in them.
-- **Large logs will be slow.** Inclusion proofs and audits read every entry, and the self-hosted node rewrites its whole file on each registration.
+- **Large logs will be slow.** Audits, inclusion proofs and starting the self-hosted node all read every entry.
 
 ## Planned, not built
 
-Hardware-backed keys and attestation, post-quantum signatures, independent witnesses, key rotation, and compatibility with HTTP Message Signatures (RFC 9421).
+Hardware-backed keys and attestation, post-quantum signatures, key rotation and recovery, and compatibility with HTTP Message Signatures (RFC 9421).
 
 ## What was wrong before the first public release
 
