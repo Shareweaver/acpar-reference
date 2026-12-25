@@ -242,6 +242,9 @@ function showPopUps(push) {
         : apple
           ? 'On an iPhone or iPad, first put this page on your home screen: tap Share, then Add to Home Screen. Open it from there, and this button appears. It needs iOS 16.4 or newer.'
           : 'This browser cannot show alerts. Try an up-to-date Chrome, Edge, Firefox or Safari.';
+  // While alerts are off, the box that turns them on comes first.
+  const place = on ? $('recent') : $('server');
+  if ($('pop-ups').nextElementSibling !== place) place.before($('pop-ups'));
   $('alerts-on').hidden = on || blocked || !canAlert;
   $('alerts-test').hidden = $('alerts-off').hidden = !on;
 }
@@ -356,7 +359,9 @@ let serverShown = '';
 async function showServer() {
   const s = await call('status');
   const days = Math.floor(s.onSeconds / 86400);
-  const on = days ? days + (days > 1 ? ' days' : ' day') : Math.max(1, Math.floor(s.onSeconds / 60)) + ' minutes';
+  const hours = Math.floor(s.onSeconds / 3600);
+  const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+  const on = days ? count(days, 'day') : hours ? count(hours, 'hour') : count(Math.max(1, Math.floor(s.onSeconds / 60)), 'minute');
   $('server').hidden = false;
   $('health').textContent = [
     s.ai === null ? 'No AI server is set up behind this gate.' : s.ai ? 'Your AI is answering.' : 'Your AI is NOT answering.',

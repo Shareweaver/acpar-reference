@@ -16,7 +16,7 @@ There is no app store, no account with us, and no server of ours in between. **I
 
 ## Set it up
 
-You need ACPAR running on your server and an iPhone or iPad with iOS 16.4 or newer, or an Android phone with an up-to-date Chrome or Firefox.
+You need ACPAR running on your server and an iPhone or iPad with iOS 16.4 or newer, or a phone with Android 10 or newer and an up-to-date Chrome.
 
 **1. Make a private road to your server.** Phones allow alerts only from an `https` address, and your server should not be open to the whole internet. [Tailscale](https://tailscale.com) solves both: only your own devices can use the address.
 
@@ -52,6 +52,17 @@ acpar button "Restart Ollama" off        # takes it away
 A button runs one program with exactly those words, as the same user as ACPAR, inside its data folder, for up to 60 seconds. ACPAR refuses the list of buttons if another user could have changed it. Test the command on the server first. In Docker it runs inside the gate's container, so it cannot restart things outside it.
 
 **Without the `acpar` command,** set `OWNER_URL` and `APPROVE_PATHS` for the gate, and run `node acpar/cli.js add-phone --data data`. Buttons are in `DATA_DIR/phone-buttons.json`: `{"Restart Ollama": ["systemctl", "restart", "ollama"]}`.
+
+## Use an old phone for this
+
+You do not need this on your main phone. An old one in a drawer can watch the server from a shelf or the kitchen counter. You can also set up both, each with its own code.
+
+- **It must be new enough:** Android 10 or newer, or iOS 16.4 or newer, which means an iPhone 8 or later. It needs no SIM card, only Wi-Fi.
+- **Erase it first,** with a factory reset. Then nothing else on it can get in the way or leak.
+- **Set a screen lock.** Whoever can unlock this phone can act on your server.
+- **Install all updates it still gets.** A phone that gets no more security updates is easier to break into. Use it for this only, not for browsing or email.
+- **Keep it plugged in and turn off battery saving for Chrome and Tailscale.** Old phones often delay alerts to save power. Unplug it and stop using it if the battery swells.
+- **At home it is only useful when you are near it.** To hear about dangers while you are away, take it along or add your main phone too.
 
 ## Who sees what
 
