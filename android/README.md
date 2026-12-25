@@ -1,6 +1,6 @@
 # The Android app (draft)
 
-A small companion for the [phone page](../PHONE_ALERTS.md) of your own server. **It is a draft: not in any store, and with no independent audit.** It has been tried on one Android phone.
+A small companion for the [phone page](../PHONE_ALERTS.md) of your own server. **It is a draft: not in any store, and with no independent audit.** It has been tried on one Android phone. There the warning came about 31 minutes after the server was switched off.
 
 - **Opens your server's page in Chrome.** You type the address once. Sign-in, questions, alerts and buttons stay on that page.
 - **Tells you when your server stops answering.** A server without power or internet cannot warn you itself. The phone looks about every 15 minutes, and warns you after two misses. Android may look less often to save power, and Tailscale must be on.
