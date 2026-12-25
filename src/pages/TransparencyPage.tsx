@@ -59,6 +59,14 @@ const SOURCE_FILES = [
   { name: 'sentry-node/immune.js', desc: 'Puts agents that break the rules on hold, and counts signed reports about them.' },
   { name: 'sentry-node/store.js', desc: 'File storage for the self-hosted gate.' },
   { name: 'sentry-node/evidence.js', desc: 'Keeps that record on your own computer and sends only its fingerprint to be timestamped.' },
+  { name: 'guard/README.md', desc: 'ACPAR Guard: what it watches, what it misses and how to run it.' },
+  { name: 'guard/cli.js', desc: 'The guard’s commands.' },
+  { name: 'guard/guard.js', desc: 'Runs each round of checks and, if you allow it, asks your gate for a hold.' },
+  { name: 'guard/detect.js', desc: 'The guard’s fixed checks. No AI and no network.' },
+  { name: 'guard/look.js', desc: 'What the guard reads on your computer. It changes nothing there.' },
+  { name: 'guard/rules.js', desc: 'Checks signed rule updates, which are installed only if you ask.' },
+  { name: 'guard/rules.json', desc: 'The words and limits the guard uses.' },
+  { name: 'guard/opinion.js', desc: 'An optional second opinion from your own AI, which can only add concern.' },
   { name: 'NIST_ALIGNMENT.md', desc: 'How this compares with NIST’s ten design tenets, including what is missing.' },
   { name: 'src/pages/RegistryPage.tsx', desc: 'The registry page, where your browser makes and uses keys.' },
   { name: 'schema.sql', desc: 'Every database table.' },
@@ -68,7 +76,7 @@ const SOURCE_FILES = [
 ].map((f) => ({ ...f, startHere: START_HERE.includes(f.name), href: `/source/${f.name.replace(/\//g, '-')}.txt` }));
 
 const AI_AUDIT_PROMPT = `Audit the ACPAR source code. Assume the authors may be hostile.
-${SOURCE_FILES.filter((f) => /\.(js|py|tsx|sql)$|SPEC|KNOWN/.test(f.name))
+${SOURCE_FILES.filter((f) => /\.(js|json|py|tsx|sql)$|SPEC|KNOWN/.test(f.name))
   .map((f) => `- https://openweightsource.com${f.href}`)
   .join('\n')}
 

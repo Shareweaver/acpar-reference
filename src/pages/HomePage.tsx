@@ -354,6 +354,29 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               </div>
             ))}
           </div>
+
+          <div className="glass-panel mt-8 flex flex-col justify-between gap-5 rounded-2xl p-6 sm:flex-row sm:items-center">
+            <div className="max-w-3xl">
+              <h3 className="font-display text-xl font-bold text-white">
+                ACPAR Guard: the free anti-rogue agent for your AI server
+              </h3>
+              <p className="mt-2 text-base leading-relaxed text-slate-300">
+                It watches the computer that runs your AI and tells you in plain words when something looks wrong. This is
+                an early version, and no independent expert has checked it yet.
+              </p>
+            </div>
+            <a
+              href="/guard"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/guard');
+              }}
+              className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+            >
+              See what it does
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
         </div>
       </section>
 

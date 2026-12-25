@@ -28,6 +28,7 @@ const TOP_NAV_ITEMS: { path: RoutePath; label: string }[] = [
 
 const INFO_DROPDOWN_ITEMS: { path: RoutePath; label: string }[] = [
   { path: '/transparency', label: 'Transparency & Open-Source Audit' },
+  { path: '/guard', label: 'ACPAR Guard (Early Version)' },
   { path: '/registry', label: 'did:acpar Registry Portal' },
   { path: '/download-llms', label: 'Download LLMs (One-Stop Shop)' },
   { path: '/choose-llm', label: 'Help Me Choose My LLM' },
@@ -456,6 +457,15 @@ export const Layout: React.FC<LayoutProps> = ({ currentPath, navigate, children 
                     className="text-emerald-400 transition hover:text-emerald-300"
                   >
                     Transparency &amp; Open-Source Audit
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/guard"
+                    onClick={(e) => handleNav(e, '/guard')}
+                    className="text-emerald-400 transition hover:text-emerald-300"
+                  >
+                    ACPAR Guard (Early Version)
                   </a>
                 </li>
                 <li>
