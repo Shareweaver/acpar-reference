@@ -464,7 +464,13 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
               </div>
             </>
           ) : (
-            <span>{proofLoading ? 'Loading…' : 'Nothing has been submitted yet.'}</span>
+            <span>
+              {proofLoading
+                ? 'Loading…'
+                : proofData
+                  ? 'No log states submitted yet. The first timestamp will appear here after the first agent is registered.'
+                  : 'The proof could not be loaded. Please try Refresh Proof again.'}
+            </span>
           )}
         </div>
       </section>
