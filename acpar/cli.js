@@ -49,7 +49,7 @@ const HELP = `Usage: node acpar/cli.js <command>
                                                   add a warning to the file you publish
   unwarn   --key operator-key.json --feed warnings.json --about DID
   refresh  --key operator-key.json --feed warnings.json     sign the same list again before it expires
-  audit    --registry URL [--state audit.json] [--witness DID=URL ...]
+  audit    --registry URL [--token T] [--state audit.json] [--witness DID=URL ...]
                                                   recheck the entire public log on this computer
   witness  --key witness-key.json --registry URL --state audit.json --out witness.json
                                                   audit, then sign what you saw for others to compare
@@ -79,6 +79,7 @@ function readMandate() {
   return o.mandate && encodeMandate(readJson(o.mandate));
 }
 const readBadge = () => (o.badge ? encodeBadge(readJson(o.badge)) : '');
+const tokenHeader = () => (o.token ? { Authorization: `Bearer ${o.token}` } : {});
 const registry = () => new URL(need('registry')).origin;
 
 async function call(url, options) {
@@ -138,7 +139,7 @@ async function runAudit() {
   const state = o.state && fs.existsSync(o.state) ? JSON.parse(fs.readFileSync(o.state, 'utf8')) : null;
   // Witnesses first: anything they saw must already be in the log we fetch next.
   const witnesses = await loadWitnesses();
-  const { logKey, treeHead: head } = await call(`${registry()}/api/acpar/ledger`);
+  const { logKey, treeHead: head } = await call(`${registry()}/api/acpar/ledger`, { headers: tokenHeader() });
   if (!logKey) stop('This registry has no log key, so its log cannot be audited.');
   if (state && state.logKey !== logKey) stop('WARNING: the log key changed since your last audit.');
   const seen = [];
@@ -153,7 +154,7 @@ async function runAudit() {
   if (!(await verifyTreeHead(head, logKey))) stop('Tree head signature is not valid.');
   const entries = [];
   while (entries.length < head.payload.size) {
-    const page = (await call(`${registry()}/api/acpar/entries?start=${entries.length + 1}`)).entries;
+    const page = (await call(`${registry()}/api/acpar/entries?start=${entries.length + 1}`, { headers: tokenHeader() })).entries;
     if (!page.length) break;
     entries.push(...page);
   }
@@ -203,8 +204,7 @@ const commands = {
       weights: need('weights'),
       scope: (o.scope || '').split(',').map((s) => s.trim()).filter(Boolean),
     });
-    const headers = o.token ? { Authorization: `Bearer ${o.token}` } : {};
-    console.log(JSON.stringify(await post(`${registry()}/api/acpar/register`, statement, headers), null, 2));
+    console.log(JSON.stringify(await post(`${registry()}/api/acpar/register`, statement, tokenHeader()), null, 2));
   },
 
   async directory() {

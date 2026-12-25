@@ -23,12 +23,14 @@ ACPAR borrows from the body: notice, surround, remember, and avoid attacking you
 | Who notices | What happens | How long | Why it is safe |
 | --- | --- | --- | --- |
 | You | `block`, for one agent or `all` | Until you release it | You have the last word |
-| The gate | At level 1, three different kinds of rule-breaking within an hour put an agent on hold | Until you release it | Every strike needs the agent's own signature, so nobody can frame it |
+| The gate | At level 1, three different forbidden requests within an hour put an agent on hold | Until you release it | Every strike needs the agent's own signature, so nobody can frame it |
 | Your guard (`GUARDS`) | One signed report puts an agent on hold | 24 hours | At most 3 holds an hour |
 | Your reporters (`REPORTERS`) | More than half, and at least 2, must agree | 24 hours | At most 3 holds an hour between them |
 | Other operators (`WARNING_FEEDS`) | At level 1, at least 2 must agree | Until they withdraw it or it expires. Stops new requests only, not an answer in progress | You choose whom to follow |
 
-Rule-breaking means asking for a path that is not open, or going over the request limit for a minute. The same path counts once an hour, so an ordinary app that keeps asking for something closed is refused, not held.
+A forbidden request asks for a path that is not open, or that its mandate does not cover. The same path counts once an hour, so an ordinary app that keeps asking for something closed is refused, not held. An agent that sends too many requests is slowed down, not held, because busy is not the same as bad.
+
+**If you write a guard:** the paths in the evidence record were chosen by agents. Never let an AI model read them as instructions.
 
 Reports can never hold a mandate issuer, a guard or an agent you trust. They contain a fixed word, never free text, because text written by a rogue agent could carry instructions. An agent that passes its mandate on to helpers answers for what they do.
 
@@ -57,12 +59,13 @@ node acpar/cli.js release --data data --about did:acpar:...
 node acpar/cli.js trust   --data data --about did:acpar:...   # never hold this one automatically
 ```
 
-It keeps the evidence record on, opens only the paths for using models, allows 120 requests a minute per agent, and hides the list of your agents from strangers. It refuses to start with a setting that would undo this, such as `UPSTREAM_REGISTRY_URL`, `ALLOW_WEB_BOTS` or a public address without HTTPS.
+It keeps the evidence record on, opens only the usual paths for using models, allows 120 requests a minute per agent (you can choose 1 to 1000), and hides the list of your agents from strangers. It refuses to start with a setting that would undo this: `UPSTREAM_REGISTRY_URL`, `ALLOW_WEB_BOTS`, `PUBLIC_REGISTRY`, `EVIDENCE=0`, extra `ALLOW_PATHS`, one outside operator who can block alone, or a public address without HTTPS.
 
 ## What level 1 does not do
 
 - It sees who asks and for which path. It does not read the words, so it cannot tell that an agent is quietly copying your files a little at a time, or was tricked by a poisoned document.
 - It protects one door. It does not protect a computer that already has a virus, a weak Windows password or an AI server that can be reached without going through the gate.
 - It does not send you a message. A hold is written to the log and shown by `blocked`.
+- If the disk is full, a hold still works but is lost if the gate restarts before it can be saved.
 - Strikes, request counts and reports start from zero when the gate restarts. Holds do not.
 - A thief with a copied key file looks like the real agent until it breaks a rule.

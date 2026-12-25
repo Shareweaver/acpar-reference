@@ -24,7 +24,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **Holds, limits and reports work only in the self-hosted gate.** See [SECURITY_LEVELS.md](SECURITY_LEVELS.md) for what level 1 does not do. Levels 2 to 5 are not built.
 - **A guard or reporter can be fooled.** Its holds end after 24 hours and are capped at 3 an hour, and you can release or trust an agent at any time.
 - **A badge is a promise, not proof.** It shows that a guard you chose signed it, not that the guard works or that the agent is honest.
-- **Without `SECURITY_LEVEL=1`,** a self-hosted gate shows strangers its list of registered agents, and opens every path of the AI server unless you set `ALLOW_PATHS`.
+- **Older copies of the self-hosted gate were too open.** In copies that have no `SECURITY_LEVELS.md`, a gate without `ALLOW_PATHS` let an agent you had permitted delete your models, and strangers could read its list of registered agents. Both are now closed by default. Update your copy.
 - **Web Bot Auth is an unfinished standard.** We follow draft 01 and test against Cloudflare's library. We have not tested with a live agent from any AI company.
 - **Some Web Bot Auth agents will be refused.** This gate does not accept a request that can change something or run a model unless the whole request is signed. The draft lets agents sign less.
 - **Listing a Web Bot Auth address trusts everyone it lists.** It lets in every agent and customer of that company that signs with those keys, not one person. Shared warnings do not apply to these agents.

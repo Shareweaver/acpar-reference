@@ -66,9 +66,9 @@ test('command line, gate and protected AI server work together', async (t) => {
   assert.equal((await fetch(`${URL_}/api/tags`, { headers: { 'X-ACPAR-DID': 'did:acpar:fake' } })).status, 403);
 
   const state = path.join(dir, 'audit.json');
-  assert.equal((await cli('audit', '--registry', URL_, '--state', state)).status, 0);
+  assert.equal((await cli('audit', '--registry', URL_, '--token', token, '--state', state)).status, 0);
   assert.equal((await cli('revoke', '--key', keyFile, '--registry', URL_)).status, 0);
   assert.match((await ask()).stderr, /403/);
-  assert.match((await cli('audit', '--registry', URL_, '--state', state)).stdout, /History is unchanged/);
+  assert.match((await cli('audit', '--registry', URL_, '--token', token, '--state', state)).stdout, /History is unchanged/);
   assert.equal(seen.length, 1);
 });

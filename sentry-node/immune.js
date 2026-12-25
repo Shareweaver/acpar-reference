@@ -72,6 +72,7 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
   let latest = new Map();
   let linesRead = 0;
   let version = '';
+  const unsaved = new Map(); // holds the disk refused, kept here and tried again every second
   const open = new Map(); // response -> everyone it depends on
   const struck = new Map(); // did -> Map(what it did -> when)
   const reported = new Map(); // did -> Map(reporter -> when)
@@ -84,10 +85,12 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
     const lines = readHolds(file);
     latest = new Map(lines.map((e) => [e.about, e]));
     for (const e of lines.slice(linesRead)) {
+      unsaved.delete(e.about); // A newer decision is on disk.
       if (e.action === 'hold') continue;
       struck.delete(e.about); // The owner has looked at it, so it starts again from zero.
       reported.delete(e.about);
     }
+    for (const [about, entry] of unsaved) latest.set(about, entry);
     linesRead = lines.length;
     version = `${size}/${mtimeMs}`;
   }
@@ -112,24 +115,39 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
 
   function hold(about, { by, reason, until }) {
     const entry = { about, action: 'hold', reason, by, at: now(), until };
-    latest.set(about, entry); // Holds even if the disk is full.
+    latest.set(about, entry);
+    unsaved.set(about, entry); // So it holds even if the disk is full.
     cut(about);
     struck.delete(about);
     reported.delete(about);
-    appendLine(file, JSON.stringify(entry));
+    save();
     onHold(entry);
+  }
+
+  function save() {
+    for (const [about, entry] of unsaved) {
+      try {
+        appendLine(file, JSON.stringify(entry));
+        unsaved.delete(about);
+      } catch (err) {
+        console.error(JSON.stringify({ event: 'hold_not_saved', about, error: String(err) }));
+      }
+    }
   }
 
   const trusted = (id) => latest.get(id)?.action === 'trust';
 
-  /** `what` tells different kinds of rule-breaking apart. Repeating the same one counts once an hour. */
-  function strike(id, what) {
+  /**
+   * `detail` tells different tries apart. Repeating the same one counts once an hour. The hold's
+   * reason holds only `code`: the detail was chosen by the agent and could carry instructions.
+   */
+  function strike(id, code, detail) {
     if (!strikes || !isDid(id) || exempt.includes(id) || trusted(id) || held(id)) return;
     const mine = struck.get(id) || new Map();
     for (const [k, at] of mine) if (at < now() - HOUR) mine.delete(k);
-    mine.set(what, now());
+    mine.set(`${code} ${detail}`, now());
     struck.set(id, mine);
-    if (mine.size >= STRIKES) hold(id, { by: 'gate', reason: [...mine.keys()].join(', ').slice(0, 300), until: null });
+    if (mine.size >= STRIKES) hold(id, { by: 'gate', reason: [...new Set([...mine.keys()].map((k) => k.split(' ')[0]))].join(', '), until: null });
   }
 
   /** Counts one request. Returns false if this agent is over its limit. */
@@ -142,9 +160,7 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
       used.set(id, { minute, count: 1 });
       return true;
     }
-    if (++mine.count <= maxPerMinute) return true;
-    strike(id, `over the limit in minute ${minute}`);
-    return false;
+    return ++mine.count <= maxPerMinute;
   }
 
   function mayHoldNow(source) {
@@ -184,7 +200,8 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
       mine.set(p.did, now());
       if (reported.size > 10_000) reported.clear();
       reported.set(p.about, mine);
-      if (mine.size < needed) return alert('noted');
+      // A reporter that was shut out since then no longer counts.
+      if ([...mine.keys()].filter((k) => !held(k)).length < needed) return alert('noted');
     }
     const source = guard ? p.did : 'reporters';
     if (!mayHoldNow(source)) return alert('limit-reached');
@@ -195,6 +212,8 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
   let broken = false;
   setInterval(() => {
     try {
+      refresh();
+      if (unsaved.size) save();
       sweep();
       broken = false;
     } catch (err) {
@@ -213,6 +232,7 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
     cut,
     /** Remembers an answer in progress, so it can be cut. */
     track(res, ids) {
+      if (res.destroyed) return; // The caller left already, so 'close' will not come again.
       open.set(res, ids);
       res.on('close', () => open.delete(res));
     },

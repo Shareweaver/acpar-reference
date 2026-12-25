@@ -15,7 +15,8 @@ cd sentry-node && docker compose up --build   # or Docker
 | `DATA_DIR` | `./data` | ledger, log key and registration token |
 | `SECURITY_LEVEL` | none | `1` turns on every protection for a home server. See [SECURITY_LEVELS.md](../SECURITY_LEVELS.md) |
 | `ALLOW_DIDS` | none | agents you permit without registering them, separated by commas |
-| `ALLOW_PATHS` | all; model paths at level 1 | the only paths agents may use, separated by commas |
+| `ALLOW_PATHS` | usual model paths | the only paths agents may use, separated by commas. `all` opens every path, including those that delete models |
+| `PUBLIC_REGISTRY` | off | `1` lets anyone read this gate's list of registered agents. Without it, that needs the registration token. Other gates that use this one as their registry need it |
 | `MAX_PER_MINUTE` | no limit; `120` at level 1 | signed requests one agent may make per minute |
 | `GUARDS` | none | your own watcher agents. One report from a guard holds an agent for 24 hours |
 | `REPORTERS` | none | agents whose reports about other agents count together |

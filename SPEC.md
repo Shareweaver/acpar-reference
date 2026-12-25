@@ -116,6 +116,8 @@ A tree head is a signed statement made with the registry's log key:
 | `GET /api/acpar/inclusion?seq=1` | Merkle proof for one entry |
 | `GET /api/acpar/anchor` | latest OpenTimestamps submission (Cloudflare version only) |
 
+The self-hosted gate keeps this private unless its owner sets `PUBLIC_REGISTRY=1`: calls other than `register`, `revoke` and `report` then need the owner's token as a bearer token. `register` always does there.
+
 `verify` is for testing and for gates that share one registry. Other gates should check signatures themselves with `acpar/gate.js` or `acpar/acpar.py`.
 
 ## Evidence (optional)

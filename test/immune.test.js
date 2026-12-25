@@ -10,6 +10,7 @@ import { generateKeyFile, loadKeyFile, signRequest, signStatement } from '../acp
 import { BADGE_HEADER, encodeBadge, signBadge } from '../acpar/badge.js';
 import { encodeMandate, MANDATE_HEADER, signMandate } from '../acpar/mandates.js';
 import { signWarnings } from '../acpar/warnings.js';
+import { openImmune, ownerDecides, readHolds } from '../sentry-node/immune.js';
 
 const newKey = async () => loadKeyFile(await generateKeyFile());
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -95,7 +96,7 @@ test('the owner can shut out, release and trust an agent, and stop everyone', as
 
   fs.appendFileSync(path.join(g.dir, 'blocks.jsonl'), 'damaged\n');
   assert.equal(await again.status(a), 500, 'a damaged list lets nobody in');
-  assert.equal((await cli('block', '--data', os.tmpdir(), '--about', a.did)).ok, false, 'refuses a wrong folder');
+  assert.equal((await cli('block', '--data', fs.mkdtempSync(path.join(os.tmpdir(), 'acpar-empty-')), '--about', a.did)).ok, false, 'refuses a wrong folder');
 });
 
 test('level 1 holds an agent that keeps breaking the rules, and nobody can frame it', async () => {
@@ -133,7 +134,7 @@ test('level 1 holds an agent that keeps breaking the rules, and nobody can frame
   assert.match(log, /"code":"path-not-open"/);
 });
 
-test('an agent over its limit is slowed, then held', async () => {
+test('an agent over its limit is slowed, not shut out', async () => {
   const [busy, calm] = [await newKey(), await newKey()];
   const g = await start({ SECURITY_LEVEL: '1', ALLOW_DIDS: dids(busy, calm), MAX_PER_MINUTE: '5' });
   const seen = [];
@@ -141,6 +142,52 @@ test('an agent over its limit is slowed, then held', async () => {
   assert.ok(seen.includes(429));
   assert.ok(seen.filter((s) => s === 200).length <= 10, 'at most two minutes of allowance');
   assert.equal(await g.status(calm), 200);
+  assert.match((await cli('blocked', '--data', g.dir)).stdout, /Nobody/);
+});
+
+test('without a level, dangerous paths and the list of agents are closed too, unless the owner opens them', async () => {
+  const key = await newKey();
+  const safe = await start({ ALLOW_DIDS: key.did });
+  assert.equal(await safe.status(key, '/api/delete'), 403);
+  assert.equal(await safe.status(key), 200);
+  for (const call of ['ledger', 'entries', 'inclusion?seq=1', `resolve?did=${key.did}`]) {
+    assert.equal((await fetch(`${safe.url}/api/acpar/${call}`)).status, 401);
+  }
+  const open = await start({ ALLOW_DIDS: key.did, ALLOW_PATHS: 'all', PUBLIC_REGISTRY: '1' });
+  assert.equal(await open.status(key, '/api/delete'), 200);
+  assert.equal((await fetch(`${open.url}/api/acpar/ledger`)).status, 200);
+});
+
+test('a hold survives a full disk and is saved later, and the owner can still release it', async (t) => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'acpar-full-')), 'blocks.jsonl');
+  const [bad, other] = [(await newKey()).did, (await newKey()).did];
+  const immune = openImmune({ file, strikes: true });
+  const write = t.mock.method(fs, 'writeFileSync', () => {
+    throw new Error('ENOSPC');
+  });
+  t.mock.method(console, 'error', () => {});
+  for (const id of [bad, other]) for (const p of ['/a', '/b', '/c']) immune.strike(id, 'path-not-open', p);
+  fs.utimesSync(file, 1, 1); // the file looks changed, so it is read again
+  assert.match(immune.held(bad), /on hold/);
+  write.mock.restore();
+  await pause(1200);
+  assert.deepEqual(readHolds(file).map((e) => [e.about, e.reason]), [[bad, 'path-not-open'], [other, 'path-not-open']]);
+  ownerDecides(file, 'release', bad);
+  assert.equal(immune.held(bad), null);
+  assert.match(immune.held(other), /on hold/);
+});
+
+test('a caller that left early is not remembered', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'acpar-left-')), 'blocks.jsonl');
+  const immune = openImmune({ file });
+  let cuts = 0;
+  const response = (destroyed) => ({ destroyed, on() {}, destroy: () => cuts++ });
+  immune.track(response(true), ['x']);
+  immune.cut('x');
+  assert.equal(cuts, 0);
+  immune.track(response(false), ['x']);
+  immune.cut('x');
+  assert.equal(cuts, 1);
 });
 
 test('reports: two reporters must agree, a guard is enough, and neither can shut out what the owner protects', async () => {
@@ -169,6 +216,11 @@ test('reports: two reporters must agree, a guard is enough, and neither can shut
   assert.equal((await g.report(guard, trusted)).outcome, 'protected');
   await g.report(r1, guard);
   assert.equal((await g.report(r2, guard)).outcome, 'protected', 'reporters cannot remove the guard');
+
+  const victim = many[3];
+  assert.equal((await g.report(r3, victim)).outcome, 'noted');
+  await cli('block', '--data', g.dir, '--about', r3.did);
+  assert.equal((await g.report(r1, victim)).outcome, 'noted', 'a reporter who was shut out no longer counts');
 
   // Even a guard that has been fooled can only do limited damage.
   assert.equal((await g.report(guard, liar)).outcome, 'on-hold');
@@ -270,6 +322,10 @@ test('level 1 will not start with settings that undo it', async () => {
     fails({ SECURITY_LEVEL: '2' }, /Only SECURITY_LEVEL=1 is built/),
     fails({ SECURITY_LEVEL: '1', UPSTREAM_REGISTRY_URL: 'https://example.com' }, /did not choose/),
     fails({ SECURITY_LEVEL: '1', ALLOW_WEB_BOTS: 'https://example.com' }, /ALLOW_WEB_BOTS/),
+    fails({ SECURITY_LEVEL: '1', MAX_PER_MINUTE: '0' }, /1 to 1000/),
+    fails({ SECURITY_LEVEL: '1', ALLOW_PATHS: '/api/tags,/api/delete' }, /api\/delete/),
+    fails({ SECURITY_LEVEL: '1', ALLOW_PATHS: 'all' }, /ALLOW_PATHS/),
+    fails({ SECURITY_LEVEL: '1', PUBLIC_REGISTRY: '1' }, /PUBLIC_REGISTRY/),
     fails({ SECURITY_LEVEL: '1', EVIDENCE: '0' }, /evidence/),
     fails({ SECURITY_LEVEL: '1', PUBLIC_URL: 'http://ai.example.com' }, /https/),
     fails({ SECURITY_LEVEL: '1', WARNING_FEEDS: `${key.did}=https://example.com/w.json` }, /at least 2/),

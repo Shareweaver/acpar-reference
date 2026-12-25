@@ -53,8 +53,9 @@ export async function openEvidence({ dir, logKey, stampHours = 0, calendars }) {
     });
 
   // Strangers can cause refusals for free, so only some are kept in full and the rest are counted.
+  // Refusals signed by an agent you let in have their own allowance, so a flood from strangers cannot hide them.
   let minute = 0;
-  let kept = 0;
+  let kept = { signed: 0, unsigned: 0 };
   let skipped = 0;
   const flushSkipped = async () => {
     const count = skipped;
@@ -65,14 +66,15 @@ export async function openEvidence({ dir, logKey, stampHours = 0, calendars }) {
     const now = Math.floor(Date.now() / 60_000);
     if (now !== minute) {
       minute = now;
-      kept = 0;
+      kept = { signed: 0, unsigned: 0 };
       await flushSkipped();
     }
-    if (kept >= MAX_REFUSALS_PER_MINUTE) {
+    const kind = entry.signer ? 'signed' : 'unsigned';
+    if (kept[kind] >= MAX_REFUSALS_PER_MINUTE) {
       skipped++;
       return null;
     }
-    kept++;
+    kept[kind]++;
     return add(entry);
   }
 

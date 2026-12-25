@@ -13,7 +13,10 @@
  *   ALLOW_DIDS              agents you permit without registering them, separated by commas
  *   ALLOW_WEB_BOTS          also permit agents that sign with Web Bot Auth and publish their keys at these
  *                           addresses, e.g. https://chatgpt.com, separated by commas
- *   ALLOW_PATHS             the only paths agents may use, separated by commas (default: all)
+ *   ALLOW_PATHS             the only paths agents may use, separated by commas (default: the usual paths for
+ *                           using models, not for deleting or replacing them). "all" opens every path
+ *   PUBLIC_REGISTRY         1 lets anyone read this gate's list of registered agents and use its verify call.
+ *                           Other gates that name this one in UPSTREAM_REGISTRY_URL need it
  *   UPSTREAM_REGISTRY_URL   also accept agents that this registry lists as active
  *   WARNING_FEEDS           operators whose warnings you follow: did:acpar:...=https://..., separated by commas
  *   WARNING_THRESHOLD       how many of them must agree before an agent is blocked (default: more than half)
@@ -66,7 +69,10 @@ const MODEL_PATHS = [
   '/', '/api/chat', '/api/generate', '/api/embed', '/api/embeddings', '/api/tags', '/api/show', '/api/ps', '/api/version',
   '/v1/chat/completions', '/v1/completions', '/v1/responses', '/v1/embeddings', '/v1/models', '/v1/messages',
 ];
-const allowPaths = list('ALLOW_PATHS').length || !level1 ? list('ALLOW_PATHS') : MODEL_PATHS;
+const openPaths = list('ALLOW_PATHS').length ? list('ALLOW_PATHS') : MODEL_PATHS;
+const everyPath = openPaths.includes('all');
+const publicRegistry = process.env.PUBLIC_REGISTRY === '1';
+const maxPerMinute = Number(process.env.MAX_PER_MINUTE || (level1 ? 120 : 0));
 const keepEvidence = process.env.EVIDENCE === '1' || level1;
 const guards = list('GUARDS');
 const reporters = list('REPORTERS');
@@ -96,6 +102,10 @@ if (level1) {
   };
   if (UPSTREAM) refuse('UPSTREAM_REGISTRY_URL lets in agents you did not choose.');
   if (list('ALLOW_WEB_BOTS').length) refuse('ALLOW_WEB_BOTS lets in everyone who uses that company, not one agent you chose.');
+  if (publicRegistry) refuse('PUBLIC_REGISTRY shows strangers which agents you use.');
+  const extra = openPaths.find((p) => !MODEL_PATHS.includes(p));
+  if (extra) refuse(`ALLOW_PATHS opens "${extra}", which is not one of the usual paths for using models.`);
+  if (!(maxPerMinute >= 1 && maxPerMinute <= 1000)) refuse('MAX_PER_MINUTE must be 1 to 1000.');
   if (process.env.EVIDENCE === '0') refuse('it needs the evidence record. Remove EVIDENCE=0.');
   if (PUBLIC_URL.startsWith('http:') && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(PUBLIC_URL).hostname)) {
     refuse('PUBLIC_URL must start with https, or others could read your traffic.');
@@ -139,7 +149,7 @@ const immune = openImmune({
   guards,
   reportsNeeded: process.env.REPORTS_NEEDED ? Number(process.env.REPORTS_NEEDED) : undefined,
   exempt: issuers,
-  maxPerMinute: Number(process.env.MAX_PER_MINUTE || (level1 ? 120 : 0)),
+  maxPerMinute,
   strikes: level1,
   onHold(entry) {
     console.log(JSON.stringify({ event: 'agent_on_hold', ...entry }));
@@ -187,9 +197,10 @@ function hasToken(req) {
 
 /** Only plain paths can match, so tricks such as /api/chat/../delete are refused. */
 function pathAllowed(url) {
+  if (everyPath) return true;
   const [plain] = url.split('?');
   if (/%|\\|\/\/|\/\.\.?(\/|$)/.test(plain)) return false;
-  return !allowPaths.length || allowPaths.includes(plain);
+  return openPaths.includes(plain);
 }
 
 async function proxy(req, res, body) {
@@ -215,7 +226,7 @@ async function proxy(req, res, body) {
       : await registry.authorize(proof, { ...expected, bodySha256 }, mandate, badge);
   const plainPath = req.url.split('?')[0].slice(0, 100);
   if (result.status !== 200) {
-    result.suspect?.forEach((id) => immune.strike(id, `asked for ${plainPath}`));
+    result.suspect?.forEach((id) => immune.strike(id, 'outside-mandate', plainPath));
     return refuse(result.status, result.body, result.suspect ? 'outside-mandate' : 'not-permitted', result.suspect?.at(-1));
   }
   const { did, webBot } = result.body;
@@ -226,7 +237,7 @@ async function proxy(req, res, body) {
     return refuse(429, block('Too many requests this minute.'), 'too-many', signer);
   }
   if (!pathAllowed(req.url)) {
-    answerable.forEach((id) => immune.strike(id, `asked for ${plainPath}`));
+    answerable.forEach((id) => immune.strike(id, 'path-not-open', plainPath));
     return refuse(403, block('This path is not open to agents.'), 'path-not-open', signer);
   }
   // A hold may have been placed while the signature was being checked.
@@ -272,8 +283,8 @@ async function handle(req, res) {
     return send(res, 200, { ok: true, service: 'acpar-sentry-node', upstreamRegistry: UPSTREAM || null, protecting: Boolean(PROTECT_URL) });
   }
   if (url.pathname.startsWith('/api/acpar/')) {
-    // At level 1 the list of your agents is private. Revoking and reporting need no token, because they are signed.
-    if (level1 && !['register', 'revoke', 'report'].includes(url.pathname.slice('/api/acpar/'.length)) && !hasToken(req)) {
+    // The list of your agents is private. Revoking and reporting need no token, because they are signed.
+    if (!publicRegistry && !['register', 'revoke', 'report'].includes(url.pathname.slice('/api/acpar/'.length)) && !hasToken(req)) {
       return send(res, 401, { ok: false, error: 'This needs the token stored in DATA_DIR/registration-token.' });
     }
     if (url.pathname === '/api/acpar/register' && !hasToken(req)) {
