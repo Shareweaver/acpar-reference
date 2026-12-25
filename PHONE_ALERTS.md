@@ -36,7 +36,7 @@ acpar phone --address https://my-pc.tail1234.ts.net --ask /api/pull,/api/delete
 **3. Open the page on the phone.** The command printed its address and a code that works for 10 minutes.
 
 - **iPhone or iPad:** open the address in Safari, tap **Share**, then **Add to Home Screen**, and open it from there. Alerts work only that way.
-- **Android:** open the address in Chrome. In its menu, choose **Add to Home screen**.
+- **Android:** open the address in Chrome itself. A link tapped in another app opens inside that app. There, tap the three dots and choose **Open in Chrome** first. In Chrome, the question about notifications can be small and near the web address. In its menu, choose **Add to Home screen**.
 
 Type the code, sign in, and tap **Turn on alerts on this device**. Then tap **Send me a test**.
 

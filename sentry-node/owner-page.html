@@ -243,7 +243,7 @@ function showPopUps(push) {
     : blocked
       ? 'This device blocks alerts from this page. Allow notifications for it in the settings, then come back.'
       : canAlert
-        ? 'Get a pop-up when an agent needs your OK or your server sees a danger, even when this page is closed.'
+        ? 'Get a pop-up when an agent needs your OK or your server sees a danger, even when this page is closed.' + (/Android/.test(navigator.userAgent) ? ' If you opened this page from a link in another app, first tap the three dots at the top and choose Open in Chrome.' : '')
         : apple
           ? 'On an iPhone or iPad, first put this page on your home screen: tap Share, then Add to Home Screen. Open it from there, and this button appears. It needs iOS 16.4 or newer.'
           : 'This browser cannot show alerts. Try an up-to-date Chrome, Edge, Firefox or Safari.';
