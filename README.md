@@ -1,0 +1,112 @@
+# ACPAR: identity for AI agents, without a gatekeeper
+
+ACPAR lets you put a lock on your own AI server and decide which outside agents may use it. Each agent signs its requests with a key it made itself. Your server checks the signature on your own machine.
+
+- **No permission needed.** Your public key is your identity. Nobody issues it, and nobody else can revoke it.
+- **No central service.** Everything works offline. Using our registry is optional.
+- **Private AI stays private.** A model used only on your own network never needs any of this.
+- **Nothing to install.** The gate has no npm packages. The Python version needs one package.
+
+**Status:** early and not independently audited. Read [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) before relying on it.
+
+## Protect Ollama in five minutes
+
+You need Node.js 20 or newer. These commands also work with vLLM, llama.cpp, LM Studio or any HTTP server.
+
+```bash
+git clone https://github.com/shareweaver/acpar-reference.git
+cd acpar-reference
+
+# 1. Start the gate in front of Ollama
+PROTECT_URL=http://127.0.0.1:11434 node sentry-node/server.js
+```
+
+On Windows PowerShell, use `$env:PROTECT_URL="http://127.0.0.1:11434"; node sentry-node/server.js`.
+
+In a second terminal:
+
+```bash
+# 2. Make a key for your agent
+node acpar/cli.js keygen --out agent-key.json
+
+# 3. Without permission, the request is refused
+node acpar/cli.js request --key agent-key.json --url http://127.0.0.1:8788/api/tags
+
+# 4. Permit the agent, using the token only you can read
+node acpar/cli.js register --key agent-key.json --registry http://127.0.0.1:8788 \
+  --name my-agent --operator me --model llama3.1 \
+  --weights sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+  --token "$(cat data/registration-token)"
+
+# 5. Now it works
+node acpar/cli.js request --key agent-key.json --url http://127.0.0.1:8788/api/tags
+```
+
+The zeros are a placeholder. `node acpar/cli.js weights <model file or folder>` gives you a real fingerprint.
+
+Make sure outsiders can reach only the gate, not Ollama's own port. See [sentry-node/README.md](sentry-node/README.md) for Docker and other settings.
+
+## Add it to your own code
+
+JavaScript, on any server that uses the standard `Request` object:
+
+```js
+import { createGate } from './acpar/gate.js';
+
+const gate = createGate({ audience: 'https://ai.example.com', allow: ['did:acpar:...'] });
+const result = await gate(request);
+if (!result.ok) return Response.json(result, { status: 403 });
+```
+
+Python (`pip install cryptography`, then copy `acpar/acpar.py`):
+
+```python
+import acpar
+
+# As an agent
+key = acpar.load_key("agent-key.json")
+headers = {"X-ACPAR-Proof": acpar.sign_request(key, url, "POST", body)}
+
+# As a server
+gate = acpar.Gate("https://ai.example.com", allow={"did:acpar:..."})
+did = gate.check(header, method, path_with_query, body)  # raises AcparError if refused
+```
+
+## Don't trust us
+
+- **Run the tests:** `npm test`. They try forged, altered, copied and redirected proofs, and a rewritten log.
+- **Audit our registry from your computer:** `npm run audit:log`. Run it again later, and it reports any rewritten history.
+- **Have your own AI review the code.** There is a prompt at [openweightsource.com/transparency](https://openweightsource.com/transparency).
+- **Write your own version** from [SPEC.md](SPEC.md).
+
+### Every outbound connection
+
+| Part | Connects to |
+| --- | --- |
+| Self-hosted gate | only `PROTECT_URL` and `UPSTREAM_REGISTRY_URL`, if you set them |
+| `gate.js` | only the `registry` you choose, if any |
+| `acpar.py` | nothing |
+| Command-line tool | only the address you give it |
+| Cloudflare version and `scripts/anchor-sth.js` | OpenTimestamps calendars, plus the registry being checked |
+
+## Host your own public registry on Cloudflare
+
+```bash
+npm install
+cp wrangler.jsonc.example wrangler.jsonc
+npx wrangler d1 create my-acpar-registry      # put the database_id in wrangler.jsonc
+npx wrangler d1 execute my-acpar-registry --remote --file=schema.sql
+node acpar/cli.js keygen --out log-key.json   # signs your public log: back it up
+npx wrangler secret put LOG_KEY < log-key.json
+npm run deploy
+```
+
+This also deploys the openweightsource.com website in `src/`, so change its content first.
+
+## Help wanted
+
+The most useful things right now are attempts to break the gate, independent witnesses (run `scripts/anchor-sth.js` on a schedule), and versions in other languages. Please open an issue. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+MIT: see [LICENSE](LICENSE). ACPAR is patent pending: see [PATENT_NOTICE.md](PATENT_NOTICE.md).

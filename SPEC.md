@@ -1,0 +1,79 @@
+# ACPAR v1
+
+ACPAR lets a server owner ask an outside AI agent to prove which agent it is. This document has everything needed to write a compatible version. "Must" marks a requirement.
+
+## Identifiers
+
+An identifier is `did:acpar:` followed by the 64 lowercase hex characters of an Ed25519 public key (RFC 8032). Whoever creates the key creates the identifier. Nobody issues it, and no lookup is needed to check a signature. Losing the key loses the identifier.
+
+## Signed statements
+
+```json
+{ "payload": { "...": "..." }, "sig": "<128 lowercase hex characters>" }
+```
+
+The signature covers the ASCII bytes `ACPAR-v1`, one newline byte (`0x0A`), and then the canonical JSON of `payload` in UTF-8.
+
+Canonical JSON has no whitespace, object keys sorted by byte value, and strings escaped as in JavaScript's `JSON.stringify`. Keys must match `[A-Za-z0-9_-]+`. Numbers must be integers from -(2^53 - 1) to 2^53 - 1. Strings must be valid Unicode.
+
+Every agent payload has:
+
+| Field | Meaning |
+| --- | --- |
+| `type` | `request`, `register` or `revoke` |
+| `did` | the signer |
+| `aud` | origin of the server this is for, such as `https://ai.example.com` |
+| `iat` | signing time in whole Unix seconds |
+| `nonce` | 32 random lowercase hex characters |
+
+## Requests
+
+A `request` payload also has `method` (uppercase), `path` (path and query exactly as sent) and `body` (lowercase hex SHA-256 of the body bytes, including when the body is empty).
+
+Send the signed statement as unpadded base64url in the `X-ACPAR-Proof` header.
+
+A gate must refuse the request unless all of these are true:
+
+1. `type` is `request`, and `aud` is the gate's own configured origin.
+2. `iat` is at most 120 seconds old and at most 30 seconds ahead.
+3. The signature is valid for the key inside `did`.
+4. `method`, `path` and `body` match the request that arrived.
+5. The gate's own rules permit `did`.
+6. This `did` and `nonce` pair has not been accepted before. The gate must remember it until the proof expires. After losing that memory, it must refuse proofs signed earlier.
+
+A gate must take the expected values from its own configuration and the actual request, never from the agent. If any check cannot be completed, it must refuse.
+
+## Registries (optional)
+
+A registry is a public list of identifiers. Being listed means only that someone holding the key asked to be listed. It says nothing about good behavior.
+
+`register` adds `name`, `operator`, `model`, `weights` (`sha256:` and 64 hex characters) and `scope` (up to 8 strings). All are self-declared, and `scope` is not enforced by this software. `revoke` adds nothing. It is permanent, and only the key holder can sign it.
+
+### Log
+
+Each accepted statement becomes one log entry. Its leaf text is the canonical JSON of `{"statement": <signed statement>, "time": <ISO 8601 time>}`. Leaves and nodes are hashed as in RFC 6962: SHA-256 of `0x00` and the leaf text, or of `0x01`, the left hash and the right hash.
+
+A tree head is a signed statement made with the registry's log key:
+
+```json
+{ "type": "tree-head", "log": "<log public key>", "size": 4, "root": "<hex>", "time": "<ISO 8601>" }
+```
+
+### API
+
+| Call | Purpose |
+| --- | --- |
+| `POST /api/acpar/register` | body: signed statement |
+| `POST /api/acpar/revoke` | body: signed statement |
+| `POST /api/acpar/verify` | body: `proof`, `audience`, `method`, `path`, `bodySha256`. Returns 200 `ALLOW` or 403 `BLOCK` |
+| `GET /api/acpar/resolve?did=` | status and self-declared details |
+| `GET /api/acpar/ledger` | totals, log key, tree head and latest entries |
+| `GET /api/acpar/entries?start=1` | 100 entries at a time |
+| `GET /api/acpar/inclusion?seq=1` | Merkle proof for one entry |
+| `GET /api/acpar/anchor` | latest OpenTimestamps submission (Cloudflare version only) |
+
+`verify` is for testing and for gates that share one registry. Other gates should check signatures themselves with `acpar/gate.js` or `acpar/acpar.py`.
+
+## Model fingerprints
+
+`weights` is the SHA-256 of the canonical JSON of `[[<relative path>, <SHA-256 of the file>], ...]`, sorted by path. For a single file, the path is its file name.

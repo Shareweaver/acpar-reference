@@ -1,0 +1,28 @@
+# Re-audits the public log every day and keeps a dated copy of its state.
+# In a fork, set the repository variable ACPAR_WITNESS to "on" to run your own witness.
+name: Witness the public log
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  witness:
+    if: vars.ACPAR_WITNESS == 'on'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/anchor-sth.js
+      - name: Save the new state
+        run: |
+          git config user.name "acpar-witness"
+          git config user.email "acpar-witness@users.noreply.github.com"
+          git add proofs
+          git diff --cached --quiet || { git commit -m "Witness: log state $(date -u +%F)" && git push; }

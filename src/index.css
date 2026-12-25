@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #070a0f;
+    color: #e2e8f0;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.bg-crypto-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 185, 129, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-radial-glow {
+  background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), transparent 58%);
+}
+
+.glass-panel {
+  background: linear-gradient(180deg, rgba(15, 23, 36, 0.85) 0%, rgba(10, 15, 24, 0.92) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  backdrop-filter: blur(12px);
+}
+
+/* Easy-Read Mode (High-Contrast Light + Larger Comfortable Text) */
+html.easy-read {
+  color-scheme: light;
+  font-size: 18px;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.easy-read body,
+html.easy-read .bg-\[\#070a0f\],
+html.easy-read .bg-\[\#05080d\],
+html.easy-read .bg-\[\#0a0f18\],
+html.easy-read .bg-\[\#070a0f\]\/85 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.easy-read .bg-crypto-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+
+html.easy-read .bg-radial-glow {
+  background: none;
+}
+
+html.easy-read .glass-panel,
+html.easy-read .bg-\[\#0b111c\],
+html.easy-read .bg-slate-900\/50,
+html.easy-read .bg-slate-900\/60,
+html.easy-read .bg-slate-900\/70,
+html.easy-read .bg-slate-900\/90,
+html.easy-read .bg-slate-950\/60,
+html.easy-read .bg-slate-950\/70,
+html.easy-read .bg-slate-950\/90 {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.easy-read .from-amber-500\/10,
+html.easy-read .from-amber-500\/12 {
+  background: #fffbeb !important;
+  border-color: #d97706 !important;
+}
+
+html.easy-read .text-white,
+html.easy-read .text-slate-100,
+html.easy-read .text-slate-200 {
+  color: #0f172a !important;
+}
+
+html.easy-read .text-slate-300,
+html.easy-read .text-slate-400 {
+  color: #334155 !important;
+}
+
+html.easy-read .text-slate-500 {
+  color: #475569 !important;
+}
+
+html.easy-read .text-emerald-300,
+html.easy-read .text-emerald-400,
+html.easy-read .text-emerald-200,
+html.easy-read .text-emerald-100,
+html.easy-read .text-emerald-100\/90 {
+  color: #047857 !important;
+}
+
+html.easy-read .text-amber-200,
+html.easy-read .text-amber-300 {
+  color: #b45309 !important;
+}
+
+html.easy-read .text-sky-200,
+html.easy-read .text-sky-300 {
+  color: #0369a1 !important;
+}
+
+html.easy-read .border-slate-800,
+html.easy-read .border-slate-800\/80,
+html.easy-read .border-slate-800\/70,
+html.easy-read .border-slate-700 {
+  border-color: #cbd5e1 !important;
+}
+
+html.easy-read pre,
+html.easy-read pre code {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Ink-Friendly Print / Save-as-PDF Styles for the E-Book & Pages */
+@media print {
+  @page {
+    margin: 0.65in;
+  }
+
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  main,
+  section,
+  article,
+  div {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .glass-panel,
+  .print-card {
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  .print-break-before {
+    break-before: page;
+  }
+
+  a {
+    color: #0f172a !important;
+    text-decoration: underline !important;
+  }
+}
