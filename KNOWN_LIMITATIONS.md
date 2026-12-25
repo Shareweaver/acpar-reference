@@ -44,7 +44,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 
 ## Planned, not built
 
-Hardware-backed keys and attestation, post-quantum signatures, key rotation and recovery, asking a person before a risky action, and watching the evidence for unusual behavior.
+Hardware-backed keys and attestation, post-quantum signatures and key rotation and recovery.
 
 ## What was wrong before the first public release
 

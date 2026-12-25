@@ -10,14 +10,14 @@ NIST has not reviewed, tested or endorsed ACPAR. This is our own comparison, las
 | 2. Agents are linked to who started them, and passed-on authority only narrows | Yes, with mandates | Each step is signed, and the gate refuses anything wider than the step before |
 | 3. No more access than needed, and none while idle | Partly | Mandates limit server, paths and time. They do not limit which data or model is used |
 | 4. Short-lived access that can be withdrawn | Yes, with mandates | Seven days at most, cancelled by adding one line to a file |
-| 5. People are asked when stakes are high | No | Not built |
+| 5. People are asked when stakes are high | Partly | The owner lists risky paths, and a request for one waits for [their OK on a separate device](SECURITY_LEVELS.md#your-ok-on-a-separate-device). Tested only with a simulated passkey, not yet with a real phone. The gate does not judge risk by itself |
 | 6. Signed mandates state the goal and the limits | Partly | Limits are enforced. The purpose is recorded, but software cannot judge whether the agent stuck to it |
 | 7. What an agent may do is decided apart from the AI's own reasoning | Yes | The gate is a separate program. Talking the AI into something does not change the gate's rules |
 | 8. Access decisions follow fixed rules | Yes | No AI takes part in a decision |
-| 9. Behavior is monitored continuously | No | The evidence record is raw material for this. Nothing watches it |
+| 9. Behavior is monitored continuously | Partly | [ACPAR Guard](guard/README.md) checks the record once a minute against fixed rules, and the gate can put an agent on hold. Neither reads what agents say, so slow copying of data through allowed requests goes unnoticed |
 | 10. A tamper-evident record the agent cannot alter | Yes, with evidence on | The gate keeps it, and Bitcoin timestamps can show it was not rewritten later |
 
-Only the self-hosted gate supports mandates and evidence. They are off until you turn them on: see [sentry-node/README.md](sentry-node/README.md).
+Only the self-hosted gate supports these features. Mandates, approvals and the guard are off until you turn them on. Evidence is too, except at [security level 1](SECURITY_LEVELS.md), where it is always on: see [sentry-node/README.md](sentry-node/README.md).
 
 **Different choices.** NIST's documents lean on systems companies already run, such as OAuth, OpenID Connect and SPIFFE. ACPAR has no connector for those. It uses HTTP Message Signatures through Web Bot Auth, which is related to one of the drafts NIST lists. Its mandate and evidence formats are its own, not SCITT or a W3C credential.
 
