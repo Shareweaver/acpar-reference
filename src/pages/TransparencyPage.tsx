@@ -33,12 +33,14 @@ interface AnchorResponse {
 
 const REPO = 'https://github.com/shareweaver/acpar-reference';
 
+const START_HERE = ['KNOWN_LIMITATIONS.md', 'acpar/gate.js'];
+
 const SOURCE_FILES = [
-  { name: 'SPEC.md', desc: 'The exact message formats and checks, so anyone can write a compatible version.' },
   { name: 'KNOWN_LIMITATIONS.md', desc: 'What this does not do, what was broken before, and what is only planned.' },
+  { name: 'acpar/gate.js', desc: 'The check you can add to your own server. Runs entirely on your machine.' },
+  { name: 'SPEC.md', desc: 'The exact message formats and checks, so anyone can write a compatible version.' },
   { name: 'acpar/core.js', desc: 'Keys, signatures, replay checks and the Merkle log. Used by everything else.' },
   { name: 'acpar/service.js', desc: 'The registry rules: register, revoke, verify and the public log.' },
-  { name: 'acpar/gate.js', desc: 'The check you can add to your own server. Runs entirely on your machine.' },
   { name: 'acpar/webbotauth.js', desc: 'Accepts and makes Web Bot Auth signatures, the shared standard large AI companies use.' },
   { name: 'acpar/warnings.js', desc: 'Signed warnings that operators share with each other, with no central list.' },
   { name: 'acpar/witness.js', desc: 'Lets outsiders sign what they saw, so a registry cannot show people different logs.' },
@@ -56,7 +58,7 @@ const SOURCE_FILES = [
   { name: 'SECURITY.md', desc: 'How to report a problem.' },
   { name: 'PATENT_NOTICE.md', desc: 'U.S. Provisional App. No. 64/229,326 and the patent license, free for everyone.' },
   { name: 'LICENSE', desc: 'MIT License.' },
-].map((f) => ({ ...f, href: `/source/${f.name.replace(/\//g, '-')}.txt` }));
+].map((f) => ({ ...f, startHere: START_HERE.includes(f.name), href: `/source/${f.name.replace(/\//g, '-')}.txt` }));
 
 const AI_AUDIT_PROMPT = `Audit the ACPAR source code. Assume the authors may be hostile.
 ${SOURCE_FILES.filter((f) => /\.(js|py|tsx|sql)$|SPEC|KNOWN/.test(f.name))
@@ -238,6 +240,9 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
                 className="glass-panel group flex flex-col justify-between rounded-xl p-4 transition hover:border-emerald-400/60"
               >
                 <div>
+                  {file.startHere && (
+                    <p className="mb-2 text-xs font-semibold text-amber-300">Start here if you only have 2 minutes</p>
+                  )}
                   <div className="flex items-center justify-between gap-2">
                     <code className="font-mono text-xs font-semibold text-emerald-300 group-hover:text-emerald-200">
                       {file.name}
