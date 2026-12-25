@@ -14,6 +14,7 @@ export type RoutePath =
   | '/protocol'
   | '/registry'
   | '/transparency'
+  | '/install'
   | '/guard'
   | '/diagnostic'
   | '/press'
@@ -36,6 +37,7 @@ export const LIVE_ROUTES: RoutePath[] = [
   '/protocol',
   '/registry',
   '/transparency',
+  '/install',
   '/guard',
   '/diagnostic',
   '/press',

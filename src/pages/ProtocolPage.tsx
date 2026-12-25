@@ -153,12 +153,23 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <a
+            href="/install"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/install');
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          >
+            How to install it
+            <ArrowRight className="h-4 w-4" />
+          </a>
+          <a
             href="/registry"
             onClick={(e) => {
               e.preventDefault();
               navigate('/registry');
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-emerald-500/50"
           >
             Open did:acpar Registry Portal
             <ArrowRight className="h-4 w-4" />

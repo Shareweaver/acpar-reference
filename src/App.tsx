@@ -15,6 +15,7 @@ import { ContactPage } from './pages/ContactPage';
 import { ProtocolPage } from './pages/ProtocolPage';
 import { RegistryPage } from './pages/RegistryPage';
 import { TransparencyPage } from './pages/TransparencyPage';
+import { InstallPage } from './pages/InstallPage';
 import { GuardPage } from './pages/GuardPage';
 import { DiagnosticPage } from './pages/DiagnosticPage';
 import { PressPage } from './pages/PressPage';
@@ -38,6 +39,7 @@ const PAGE_TITLES: Record<RoutePath, string> = {
   '/protocol': 'ACPAR & Sentry at the Gate Protocol — openweightsource.com',
   '/registry': 'Live did:acpar Registry Portal & Sentry Verifier — openweightsource.com',
   '/transparency': 'Transparency, Open-Source Audit & Self-Hosting — openweightsource.com',
+  '/install': 'How to Install ACPAR — openweightsource.com',
   '/guard': 'ACPAR Guard: Free Anti-Rogue Agent for Your AI Server — openweightsource.com',
   '/diagnostic': 'Beginner AI Hardware Diagnostic Funnel — openweightsource.com',
   '/press': 'Press, Policy Brief & Media — openweightsource.com',
@@ -83,6 +85,7 @@ export const App: React.FC = () => {
       {path === '/protocol' && <ProtocolPage navigate={navigate} />}
       {path === '/registry' && <RegistryPage navigate={navigate} />}
       {path === '/transparency' && <TransparencyPage navigate={navigate} />}
+      {path === '/install' && <InstallPage navigate={navigate} />}
       {path === '/guard' && <GuardPage navigate={navigate} />}
       {path === '/diagnostic' && <DiagnosticPage navigate={navigate} />}
       {path === '/press' && <PressPage navigate={navigate} />}
