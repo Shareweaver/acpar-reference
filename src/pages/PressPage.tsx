@@ -26,7 +26,7 @@ const COMPARISON_ROWS = [
   {
     dimension: 'Enforcement Speed',
     licensing: 'Post-hoc audits, legal proceedings, and regulatory updates take months or years.',
-    acpar: 'Real-Time Sentry: Unverified agents are blocked at the perimeter handshake instantly.',
+    acpar: 'Checked on Arrival: A server that runs the gate refuses agents its owner has not allowed.',
   },
   {
     dimension: 'Market Fairness',
@@ -175,9 +175,9 @@ export const PressPage: React.FC<PressPageProps> = ({ navigate }) => {
               <strong className="text-white">Core Thesis:</strong> Just as the web chose open
               cryptography (<strong className="text-white">HTTPS/TLS</strong>) over government
               internet permits, the AI era requires an open protocol—not a bureaucracy.{' '}
-              <strong className="text-white">ACPAR</strong> acts as antivirus software for networked
-              AI: private offline servers stay completely free and unregistered, while any agent
-              entering the public network must present a verifiable digital passport.
+              <strong className="text-white">ACPAR</strong> works like a lock for your own AI server:
+              private servers stay completely free and unregistered, and any owner can ask visiting
+              agents to prove which key they hold.
             </p>
           </div>
         </section>
@@ -243,6 +243,17 @@ export const PressPage: React.FC<PressPageProps> = ({ navigate }) => {
               chooses whether to act on them.
             </li>
           </ol>
+        </section>
+
+        {/* What is ready */}
+        <section className="mt-10 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-6">
+          <h3 className="font-display text-xl font-semibold text-white">What Is Ready Today</h3>
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-200 sm:text-base">
+            ACPAR is early software, and nobody independent has audited it. We describe five security levels.
+            Only level 1 is complete: a home or small-office server with everyday business information. Part of
+            level 2 works. Clinics, banks, utilities, and government systems need levels that are not built, so
+            please do not rely on ACPAR for them.
+          </p>
         </section>
 
         {/* Win-Win */}

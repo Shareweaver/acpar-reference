@@ -27,7 +27,7 @@ const LEASE_EXAMPLES = [
     tier: 'Intermediate AI Server (48 GB VRAM)',
     purchase: '$4,500 – $7,500',
     monthly: '$165 – $295 / mo',
-    bestFor: 'Growing 5–25 person offices, clinics, studios',
+    bestFor: 'Growing 5–25 person offices & studios',
   },
   {
     tier: 'Expert AI Server (96 GB VRAM)',
@@ -39,7 +39,7 @@ const LEASE_EXAMPLES = [
     tier: 'Enterprise AI Server (192–384 GB+ VRAM)',
     purchase: '$25,000 – $65,000+',
     monthly: '$875 – $2,400+ / mo',
-    bestFor: '50–500+ staff departments & high-security clusters',
+    bestFor: '50–500+ staff departments',
   },
 ];
 
@@ -153,16 +153,14 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
             <div className="flex items-center gap-2.5 text-sky-300">
               <Compass className="h-5 w-5" />
               <h3 className="font-display text-xl font-semibold text-white">
-                Short-Term Field Deployments &amp; Recon Work
+                Short-Term Projects in the Field
               </h3>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Ideal for corporations or contractors deployed to a region for a defined project—such
-              as <strong className="text-white">government or corporate reconnaissance</strong>,
-              engineering site assessments, temporary field headquarters, disaster response, or
-              seasonal operations. Deploy a private, air-gapped AI server on-site for the duration
-              of the mission, wipe the drives cleanly when finished, and return the hardware instead
-              of getting stuck owning surplus racks.
+              For businesses or contractors working in one place for a limited time, such as
+              engineering site assessments, a temporary office, or seasonal work. Use a private AI
+              server on-site for the length of the project, wipe the drives when finished, and return
+              the machine instead of owning one you no longer need.
             </p>
           </div>
 

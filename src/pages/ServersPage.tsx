@@ -64,7 +64,7 @@ const TIERS: ServerTier[] = [
     cost: '$4,500 – $7,500',
     vram: '48 GB VRAM',
     whoNeedsIt:
-      'Growing 5–25 person offices—medical, legal, and accounting practices, busy retail/service operations, creative studios, and multi-app founders.',
+      'Growing 5–25 person offices, busy retail/service operations, creative studios, and multi-app founders.',
     parts: [
       'GPU: 48 GB total VRAM (2× 24 GB GPUs or 1× 48 GB workstation GPU)',
       'CPU & RAM: 16–24 core workstation CPU + 128 GB RAM (ECC recommended)',
@@ -113,7 +113,7 @@ const TIERS: ServerTier[] = [
     cost: '$25,000 – $65,000+ ',
     vram: '192 GB – 384 GB+ VRAM',
     whoNeedsIt:
-      'Mid-to-large organizations (50–500+ staff), regional healthcare/legal networks, manufacturing & ag-tech groups replacing $5,000–$20,000+/mo in cloud AI bills.',
+      'Mid-to-large organizations (50–500+ staff), manufacturing & ag-tech groups replacing $5,000–$20,000+/mo in cloud AI bills.',
     parts: [
       'Platform: Dual-socket AMD EPYC 4U rackmount server with redundant hot-swap PSUs & 10GbE/25GbE',
       'GPU: 4× to 8× datacenter GPUs (L40S / RTX 6000 Ada / H100-class — 192 GB–384 GB+ VRAM)',
@@ -124,7 +124,7 @@ const TIERS: ServerTier[] = [
     canRun: [
       'Frontier-class 120B–400B+ open-weight models at full production throughput',
       '50–200+ concurrent employees across departments with sub-second latency',
-      'Enterprise RAG across millions of regulated records + full custom model training',
+      'Search across millions of company documents + full custom model training',
       'Self-hosted ACPAR registry and Sentry gate for your own agents',
     ],
     powerNote: 'Server room / colocation rack (20A–30A / 240V) with active cooling.',

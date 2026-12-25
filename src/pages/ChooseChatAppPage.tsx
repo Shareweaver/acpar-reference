@@ -66,7 +66,7 @@ function recommendChatApp(
       primary: 'AnythingLLM (Server / Docker) + Ollama',
       runnerUp: 'Open WebUI + Ollama',
       engine: 'Ollama (or vLLM for 15+ users)',
-      why: 'Purpose-built for separate client, case, or department document workspaces with role permissions and exact source citations—ideal for clinics, law offices, accounting firms, and multi-property operators.',
+      why: 'Purpose-built for separate client, case, or department document workspaces with role permissions and source citations—a good fit for small offices, agencies, and multi-property operators.',
       setupDifficulty: 'Moderate (Single Docker container on your AI box)',
     };
   }

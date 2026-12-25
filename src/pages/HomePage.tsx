@@ -73,7 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   New to Private AI? Start Here in Plain English.
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-slate-200">
-                  Built for owners of farms, shops, laundromats, medical/legal offices, and studios—no
+                  Built for owners of farms, shops, laundromats, small offices, and studios—no
                   tech jargon. Learn how owning your own AI machine keeps your files private and saves
                   money, then see which free models and machine size suit you in 2 minutes.
                 </p>

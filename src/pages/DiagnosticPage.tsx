@@ -656,7 +656,7 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
             <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {(
                 [
-                  ['airgapped', 'Yes — 100% Air-Gapped / In-House'],
+                  ['airgapped', 'Yes, In-House Only'],
                   ['local-first', 'Prefer Local with Controlled Access'],
                   ['flexible', 'Flexible / Open to Hybrid'],
                 ] as const
@@ -835,6 +835,15 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
                 Retake Diagnostic
               </button>
             </div>
+
+            {(form.compliance === 'regulated' || form.industry === 'regulated') && (
+              <p className="mt-5 rounded-xl border border-amber-400/50 bg-amber-400/10 p-4 text-sm leading-relaxed text-amber-100">
+                <strong className="text-white">You chose regulated records.</strong> The path below is about
+                machine size, not legal compliance. Our security tool, ACPAR, is not ready to protect patient,
+                payment, or legal case records. Ask a security or compliance expert before you use any of this
+                with them.
+              </p>
+            )}
 
             {outcome === 'path-a' && (
               <div className="mt-5">

@@ -10,6 +10,8 @@ ACPAR lets you put a lock on your own AI server and decide which outside agents 
 
 **Status:** early and not independently audited. Read [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) before relying on it.
 
+**Who it is for today:** home and small-office servers with everyday business information, research labs, creators, and builders who want to keep their AI local. **Not for** clinics, banks, utilities, or anything that holds health, payment or legal case records. Those need [levels](SECURITY_LEVELS.md) that are not built.
+
 **Running Ollama?** [deploy/](deploy/README.md) puts HTTPS and the gate in front of it with one command, on
 Linux, a VPS or a Mac.
 

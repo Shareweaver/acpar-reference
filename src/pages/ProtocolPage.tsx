@@ -39,7 +39,7 @@ const SCENARIOS: Record<
     badgeClass: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
     decision: 'LOCAL EXECUTION ALLOWED (ZERO EXTERNAL HANDSHAKE)',
     summary:
-      'Private, isolated servers operating inside your local perimeter never need to register or phone home. Your weights, prompts, and telemetry remain 100% sovereign.',
+      'Private, isolated servers operating inside your local perimeter never need to register or phone home. Nothing about them is sent to us.',
     envelope: `{
   "perimeter": "local-airgap",
   "acparRegistration": "not_required",
@@ -359,6 +359,12 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
             before. Level 1 is built. No level makes a server impossible to break into, and nobody independent has
             audited ACPAR yet.
           </p>
+          <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 text-sm leading-relaxed text-amber-100">
+            <strong className="text-white">Who it is for today:</strong> home and small-office servers with everyday
+            business information, research labs, creators, and builders who want to keep their AI local. Please do not
+            rely on it for clinics, banks, utilities, or anything that holds health, payment, or legal case records.
+            Those need levels that are not built.
+          </p>
         </div>
 
         <ol className="space-y-4">
@@ -475,9 +481,8 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
             </div>
             <p className="text-sm leading-relaxed text-slate-300">
               <strong className="text-white">Federated Perimeter Model:</strong> ShareWeaver LLC
-              does not route or inspect global AI traffic. Participating organizations, cloud hosts,
-              and national validators run their own Sentry gatekeepers and validator nodes at their
-              own perimeter.
+              does not route or inspect global AI traffic. Anyone can run their own gate and their own
+              registry on their own machines.
             </p>
             <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
@@ -497,8 +502,8 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
                   3. GOVERNMENTS
                 </div>
                 <p className="mt-1 text-slate-300">
-                  The same free terms as everyone. Planned: paid setup and maintenance for those who want
-                  it.
+                  The same free terms as everyone, for testing and research. ACPAR is not ready to protect
+                  sensitive government systems.
                 </p>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
@@ -560,7 +565,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               problem:
                 'Bad actors generate millions of free did:acpar IDs to flood the network or game sentinel voting.',
               mitigation:
-                'Today: rate limits on our registry, and a private token for registering on self-hosted nodes. Being registered never means being trustworthy, so sensitive servers should use an allow list.',
+                'Today: rate limits on our registry, and a private token for registering on self-hosted nodes. Being registered never means being trustworthy, so use an allow list to let in only the agents you name.',
             },
             {
               num: '05',

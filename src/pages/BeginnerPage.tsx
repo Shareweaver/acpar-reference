@@ -149,12 +149,13 @@ export const BeginnerPage: React.FC<BeginnerPageProps> = ({ navigate }) => {
             <div className="flex items-center gap-3 text-sky-300">
               <FileText className="h-6 w-6" />
               <h3 className="font-display text-xl font-semibold text-white">
-                Accounting, Legal &amp; Medical Offices
+                Small Offices
               </h3>
             </div>
             <p className="mt-3 text-base leading-relaxed text-slate-300">
-              Search thousands of client PDFs, summarize long documents, and draft letters in seconds
-              while keeping confidential client records 100% inside your office.
+              Search your own PDFs, summarize long documents, and draft letters on a computer in your
+              office. Keep patient, payment, and legal case records off it unless an expert has checked
+              your setup.
             </p>
           </div>
 
