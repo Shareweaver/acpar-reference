@@ -35,6 +35,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **The owner of a gate can leave things out of the evidence.** They cannot forge an agent's signature, but could rewrite entries made since the last timestamp. After it, a rewrite shows, if someone kept the head or its `.ots` file elsewhere.
 - **Evidence covers what the gate saw.** It holds hashes of questions and answers, not the text, and says nothing about what an agent did elsewhere.
 - **No evidence timestamp has been followed all the way into Bitcoin yet.** A public OpenTimestamps calendar accepted a test one on December 25, 2026, and its file reads correctly.
+- **ACPAR Guard misses things.** It uses fixed rules and does not scan for viruses, read what agents say, or see what they do elsewhere. Anyone who controls the computer can switch it off or change its files. See [guard/README.md](guard/README.md#what-it-does-not-catch).
 - **We are not certified by NIST or anyone else.** See [NIST_ALIGNMENT.md](NIST_ALIGNMENT.md).
 - **The Python version does not follow shared warnings or accept Web Bot Auth yet,** and it ignores mandates.
 - **Registry entries are public and permanent.** Do not put personal information in them.

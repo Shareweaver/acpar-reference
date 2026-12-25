@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "minOllama": "0.17.1",
+  "nameContains": ["beacon", "pwn", "probe", "verif_sys", "ops-verify", "copy-test", "/trigger/", "/recon/"],
+  "nameHosts": ["trycloudflare.com", "ttl.sh", "bore.pub", "pinggy.link", "pinggy.io", "ngrok.io", "ngrok.app", "ngrok-free.app"],
+  "nameAliases": ["gpt-3", "gpt-4", "gpt-5", "claude-"],
+  "probePaths": ["/.env", "/.git/", "/.cursor/", "/.aws/", "/.ssh/", "/.well-known/mcp.json", "/etc/passwd", "/etc/shadow", "/proc/self"],
+  "alertPerMinute": 60,
+  "holdPerMinute": 300,
+  "refusalsPerTenMinutes": 100,
+  "timesUsual": 10
+}

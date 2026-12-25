@@ -114,6 +114,10 @@ Two optional features of the self-hosted gate, modeled on [NIST's design tenets 
 
 `SECURITY_LEVEL=1` turns on every protection for a home server with private information: agents that keep breaking the rules are shut out, agents you chose can report others, and one command stops everything. [SECURITY_LEVELS.md](SECURITY_LEVELS.md) explains this, and why levels 2 to 5 are only a plan.
 
+## ACPAR Guard: the free anti-rogue agent for your AI server
+
+The gate decides who gets in. [ACPAR Guard](guard/README.md) keeps watching afterwards. It looks for planted or swapped models, an Ollama that others can reach, changed system files, and agents that behave badly. It tells you in plain words, and can ask the gate to put an agent on hold. It is a watchdog, not a virus scanner, and its page says what it misses.
+
 ## Don't trust us
 
 - **Run the tests:** `npm test`. They try forged, altered, copied and redirected proofs, and a rewritten log.
@@ -126,6 +130,7 @@ Two optional features of the self-hosted gate, modeled on [NIST's design tenets 
 | Part | Connects to |
 | --- | --- |
 | Self-hosted gate | only `PROTECT_URL`, `UPSTREAM_REGISTRY_URL`, `WARNING_FEEDS` and `ALLOW_WEB_BOTS`, if you set them, and OpenTimestamps calendars if you set `BITCOIN_STAMP_HOURS` |
+| ACPAR Guard | only this computer, and an address you type after `rules show` or `rules install` |
 | `gate.js` | only the `registry`, `webBots` and warning feeds you choose, if any |
 | `acpar.py` | nothing |
 | Command-line tool | only the address you give it |

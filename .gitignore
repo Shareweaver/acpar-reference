@@ -11,6 +11,7 @@ __pycache__
 # Your own settings and secrets
 wrangler.jsonc
 data/
+guard-data/
 *-key.json
 registration-token
 

@@ -3,4 +3,5 @@ dist
 .git
 .wrangler
 **/data
+**/guard-data
 *-key.json
