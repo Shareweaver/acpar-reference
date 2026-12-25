@@ -2,7 +2,7 @@
 
 A small app for your phone that comes from your own server. It sends a notification when an agent needs your OK or something looks dangerous, and it lets you act from wherever you are.
 
-There is no app store, no account with us, and no server of ours in between. **It is a first version, with no independent audit.** It has been tried on one Android phone, where signing in, saying yes and saying no worked. Its notifications beeped once silent mode was off and Chrome's spam warning was answered. It has not been tried on an iPhone.
+There is no app store, no account with us, and no server of ours in between. **It is a first version, with no independent audit.** It has been tried on one Android phone, where signing in, saying yes and saying no worked. Its notifications beeped once silent mode was off and Chrome's spam warning was answered. The command buttons have been tried only in a browser on a computer, not on a real phone. It has not been tried on an iPhone.
 
 ## What you can do from the phone
 
