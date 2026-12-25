@@ -385,8 +385,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
                 <div className="font-mono font-semibold text-emerald-300">4. HARDWARE FUNNEL</div>
                 <p className="mt-1 text-slate-300">
-                  DIY guides ($0), custom-brokered open-weight servers, and commission-based
-                  hardware leasing.
+                  DIY guides ($0). Planned: custom-built open-weight servers and hardware leasing.
                 </p>
               </div>
             </div>
@@ -480,8 +479,8 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               Ready to deploy open-weight AI on your own infrastructure?
             </h3>
             <p className="mt-1 text-sm text-slate-300">
-              Run our 3-stage Beginner Diagnostic Funnel to match your operation with DIY guides,
-              custom hardware brokering, or flexible hardware leasing.
+              Run our 3-stage Beginner Diagnostic Funnel to see which free guides,
+              models, and machine size fit your operation.
             </p>
           </div>
         </div>

@@ -86,7 +86,7 @@ function recommendChatApp(
     runnerUp: 'AnythingLLM',
     engine: 'Ollama Local Runtime',
     why: 'The #1 community favorite for small offices and home servers—familiar ChatGPT-style web browser interface, built-in drag-and-drop PDF search, voice dictation, and multi-user accounts.',
-    setupDifficulty: 'Easy–Moderate (Pre-loaded on our Path B custom builds)',
+    setupDifficulty: 'Easy–Moderate (Follow a setup guide)',
   };
 }
 
@@ -200,7 +200,7 @@ export const ChooseChatAppPage: React.FC<ChooseChatAppPageProps> = ({ navigate }
             {(
               [
                 ['double-click', 'Double-Click Only', 'As easy as installing Word or Zoom'],
-                ['guided', 'Follow a Short Guide', 'Okay with basic setup or a pre-loaded box'],
+                ['guided', 'Follow a Short Guide', 'Okay with basic setup steps'],
                 ['devops', 'IT / DevOps / Builder', 'Comfortable with Linux, Docker & APIs'],
               ] as const
             ).map(([val, title, sub]) => (
@@ -353,7 +353,7 @@ export const ChooseChatAppPage: React.FC<ChooseChatAppPageProps> = ({ navigate }
               className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-white hover:border-amber-400"
             >
               <Server className="h-4 w-4 text-amber-300" />
-              See Pre-Loaded Custom Servers
+              See the AI Server Guide
             </a>
             <a
               href="/diagnostic"

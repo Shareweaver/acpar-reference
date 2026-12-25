@@ -64,10 +64,9 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
             <a href={`mailto:${CORPORATE_INFO.email}`} className="text-emerald-400 hover:text-emerald-300">
               {CORPORATE_INFO.email}
             </a>{' '}
-            or call {CORPORATE_INFO.phoneDisplay} regarding custom component brokering, hardware
-            leasing, or ACPAR protocol inquiries, we use your contact details and project
-            requirements solely to respond to your request, prepare requested quotes, or coordinate
-            hardware fulfillment with your explicit consent.
+            or call {CORPORATE_INFO.phoneDisplay} regarding hardware questions, planned services,
+            or ACPAR protocol inquiries, we use your contact details and project
+            requirements solely to respond to your request.
           </p>
         </section>
 

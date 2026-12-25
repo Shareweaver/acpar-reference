@@ -340,15 +340,15 @@ export const DownloadLlmsPage: React.FC<DownloadLlmsPageProps> = ({ navigate }) 
         </div>
       </section>
 
-      {/* Want It Pre-Loaded CTA */}
+      {/* Machine size CTA */}
       <section className="mt-16 rounded-3xl border border-amber-400/30 bg-amber-500/10 p-8 flex flex-col justify-between gap-5 md:flex-row md:items-center">
         <div>
           <h2 className="font-display text-2xl font-bold text-white">
-            Rather Skip the Setup &amp; Get a Pre-Loaded Machine?
+            Not Sure Your Computer Can Handle It?
           </h2>
           <p className="mt-1.5 text-sm text-slate-200">
-            We can source, build, and pre-load your chosen open-weight models and chat app—ready to
-            plug in (Path B purchase or Path C monthly lease).
+            See what different machines can run. Ready-to-plug-in machines and leasing are planned, but
+            not available from us yet.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 shrink-0">
@@ -361,7 +361,7 @@ export const DownloadLlmsPage: React.FC<DownloadLlmsPageProps> = ({ navigate }) 
             className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300"
           >
             <Server className="h-4 w-4" />
-            Compare Custom Servers
+            Compare Server Sizes
           </a>
           <a
             href="/diagnostic"

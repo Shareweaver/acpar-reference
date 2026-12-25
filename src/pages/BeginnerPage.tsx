@@ -33,8 +33,8 @@ export const BeginnerPage: React.FC<BeginnerPageProps> = ({ navigate }) => {
 
         <p className="mt-5 text-lg leading-relaxed text-slate-200 sm:text-xl">
           You don&apos;t need to be a computer engineer to use AI safely in your business. Think of it
-          like owning your own work truck instead of paying for a taxi every single day: you buy or
-          lease the machine once, keep it in your office or shop, and{' '}
+          like owning your own work truck instead of paying for a taxi every single day: you own
+          the machine, keep it in your office or shop, and{' '}
           <strong className="text-white">your private records never leave your building.</strong>
         </p>
 
@@ -98,7 +98,7 @@ export const BeginnerPage: React.FC<BeginnerPageProps> = ({ navigate }) => {
             },
             {
               title: '3. No Surprise Monthly Per-Seat Bills',
-              body: 'Instead of paying per employee forever, you can use a free DIY guide, buy a custom-built machine outright, or choose a predictable monthly hardware lease.',
+              body: 'Instead of paying per employee forever, you can start with our free guides and a computer you already own. Custom-built machines and leasing are planned, but not available yet.',
             },
           ].map((card) => (
             <div
@@ -188,7 +188,7 @@ export const BeginnerPage: React.FC<BeginnerPageProps> = ({ navigate }) => {
             {
               step: 'Step 2',
               title: 'See Your Best Option',
-              desc: 'We match you with a free DIY guide, a custom-sourced machine built for you, or a simple monthly lease.',
+              desc: 'We suggest free models and the size of machine that would suit you. It may be the one you already own.',
             },
             {
               step: 'Step 3',

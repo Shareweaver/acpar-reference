@@ -203,8 +203,8 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
   const summaryText = useMemo(() => {
     const pathLabels: Record<RouteOutcome, string> = {
       'path-a': 'Path A — DIY Guide ($0 / Self-Serve)',
-      'path-b': 'Path B — Custom Component Brokering (Sovereign Hardware Ownership)',
-      'path-c': 'Path C — Hardware Leasing (Predictable OpEx, Zero Vendor Lock-In)',
+      'path-b': 'Path B — Own Your Machine (custom builds planned, not available yet)',
+      'path-c': 'Path C — Hardware Leasing (planned, not available yet)',
     };
     return [
       'openweightsource.com — Sovereign AI Diagnostic Summary',
@@ -234,8 +234,8 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
   const mailtoHref = useMemo(() => {
     const subjectMap: Record<RouteOutcome, string> = {
       'path-a': 'DIY Open-Weight Setup Inquiry — openweightsource.com',
-      'path-b': 'Custom AI Hardware Brokering Quote Request — openweightsource.com',
-      'path-c': 'Sovereign AI Hardware Leasing Inquiry — openweightsource.com',
+      'path-b': 'Custom AI Hardware Question — openweightsource.com',
+      'path-c': 'AI Hardware Leasing Question — openweightsource.com',
     };
     return `mailto:${CORPORATE_INFO.briefEmail}?subject=${encodeURIComponent(
       subjectMap[outcome]
@@ -747,8 +747,8 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
               {(
                 [
                   ['starter-diy', 'Starter / DIY ($0 Guide)', 'Use existing GPU workstation or self-source parts'],
-                  ['capex', 'Upfront Ownership (CapEx)', 'Buy sovereign custom-sourced hardware outright'],
-                  ['opex', 'Predictable Monthly (OpEx)', 'Lease dedicated hardware without cloud lock-in'],
+                  ['capex', 'Upfront Ownership (CapEx)', 'Own the machine outright'],
+                  ['opex', 'Predictable Monthly (OpEx)', 'Lease a machine (planned, not available from us yet)'],
                 ] as const
               ).map(([val, title, desc]) => (
                 <button
@@ -872,13 +872,16 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
                 <div className="flex items-center gap-3">
                   <Server className="h-7 w-7 text-amber-300" />
                   <h2 className="font-display text-3xl font-bold text-white">
-                    Path B — Custom Component Brokering
+                    Path B — Own Your Machine (Builds Planned)
                   </h2>
                 </div>
                 <p className="mt-3 text-base text-slate-300">
-                  Best fit for businesses that want full sovereign hardware ownership (CapEx) with
-                  basic IT support. ShareWeaver LLC sources tailored GPUs, ECC RAM, NVMe storage, and
-                  quiet or rackmount chassis—assembled, burn-in tested, and tuned for your workload.
+                  Best fit for businesses that want to own their hardware outright.{' '}
+                  <strong className="text-white">
+                    Custom builds are planned, but we do not offer them yet.
+                  </strong>{' '}
+                  For now, use the size below as a shopping guide, or try a smaller model on a
+                  computer you already own.
                 </p>
                 <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
@@ -887,11 +890,11 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
                     <p className="mt-1 text-xs text-slate-400">Target VRAM: {stack.vram}</p>
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-                    <div className="font-mono text-xs text-amber-300">WHAT&apos;S INCLUDED</div>
+                    <div className="font-mono text-xs text-amber-300">WHAT YOU CAN DO TODAY</div>
                     <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
-                      <li>• Transparent component brokering &amp; sourcing quote</li>
-                      <li>• Pre-loaded open-weight runtime &amp; thermal tuning</li>
-                      <li>• 100% hardware ownership—zero recurring cloud lock-in</li>
+                      <li>• Compare server sizes and estimated costs</li>
+                      <li>• Follow our free guides to choose models and apps</li>
+                      <li>• Buy from any store you like and own it outright</li>
                     </ul>
                   </div>
                 </div>
@@ -916,13 +919,15 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
                 <div className="flex items-center gap-3">
                   <CalendarClock className="h-7 w-7 text-sky-300" />
                   <h2 className="font-display text-3xl font-bold text-white">
-                    Path C — Hardware Leasing (OpEx)
+                    Path C — Hardware Leasing (Planned)
                   </h2>
                 </div>
                 <p className="mt-3 text-base text-slate-300">
-                  Best fit for operators preferring predictable monthly OpEx over upfront CapEx—or
-                  managed sovereign capacity without corporate AI vendor lock-in. We connect you with
-                  vetted hardware leasing partners plus optional monthly support retainers.
+                  Best fit for operators who prefer a monthly payment over an upfront cost.{' '}
+                  <strong className="text-white">
+                    Leasing is planned, but we do not have a leasing partner yet.
+                  </strong>{' '}
+                  For now, you can start free on a computer you already own.
                 </p>
                 <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
@@ -931,11 +936,11 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
                     <p className="mt-1 text-xs text-slate-400">Target VRAM: {stack.vram}</p>
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-                    <div className="font-mono text-xs text-sky-300">LEASING ADVANTAGES</div>
+                    <div className="font-mono text-xs text-sky-300">WHAT YOU CAN DO TODAY</div>
                     <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
-                      <li>• Predictable monthly OpEx through vetted leasing partners</li>
-                      <li>• Dedicated on-site or private hardware with portable weights</li>
-                      <li>• Optional monthly maintenance &amp; model update retainer</li>
+                      <li>• Try a smaller free model on a computer you already own</li>
+                      <li>• Read how leasing usually compares with buying</li>
+                      <li>• Send us a question using the form below</li>
                     </ul>
                   </div>
                 </div>
@@ -948,7 +953,7 @@ export const DiagnosticPage: React.FC<DiagnosticPageProps> = ({ navigate }) => {
                     }}
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-300 hover:text-sky-200"
                   >
-                    Explore Hardware Leasing Rates, Credit Terms &amp; Field Deployment Examples
+                    Read How Leasing Usually Works
                     <ArrowRight className="h-4 w-4" />
                   </a>
                 </div>

@@ -15,12 +15,12 @@ interface FaqItem {
 const BEGINNER_FAQS: FaqItem[] = [
   {
     q: 'Do you sell or lease AI equipment?',
-    a: 'Yes—we support all three paths depending on your budget. Path A is a free DIY guide if you want to use your own gear. Path B is custom component brokering where we source, assemble, and tune a private AI machine that you own outright. Path C connects you with vetted commercial leasing partners if you prefer a predictable monthly payment instead of paying upfront.',
+    a: 'Not yet. Custom-built machines (Path B) and leasing (Path C) are planned, but we do not have a builder or leasing partner today. What you can use now is Path A: our free guides, on a computer you already own or one you buy yourself.',
     link: { label: 'Take the 2-Minute Hardware Finder →', to: '/diagnostic' },
   },
   {
     q: 'How much does a private AI setup cost?',
-    a: 'If you already have a capable desktop or workstation, you can start for $0 using our DIY Guide (Path A). A dedicated starter business AI machine typically runs around $2,000–$3,500 one-time (Path B), while larger multi-user or heavy-workload servers range from $4,500–$10,000+. Monthly hardware leasing (Path C) spreads the cost into a predictable operating expense. Exact quotes are tailored to your Hardware Finder results.',
+    a: 'If you already have a capable desktop or workstation, you can start for $0 using our DIY Guide (Path A). A dedicated starter business AI machine typically runs around $2,000–$3,500 one-time, while larger multi-user or heavy-workload servers range from $4,500–$10,000+. These are estimates, not quotes, so check current prices before you buy. We do not sell or lease machines today.',
     link: { label: 'Try the Rent vs. Own Cost Calculator →', to: '/beginner' },
   },
   {
@@ -30,7 +30,7 @@ const BEGINNER_FAQS: FaqItem[] = [
   },
   {
     q: 'Do you sell the actual open-weight AI models?',
-    a: 'No! Open-weight AI models (like Llama, Qwen, Mistral, DeepSeek, Faster-Whisper, and Fish Speech) are free to download and run on your own machine—you never pay us or Big Tech per-word or per-seat licensing fees. We help you choose, source, or lease the right hardware and software stack so everything runs smoothly.',
+    a: 'No! Open-weight AI models (like Llama, Qwen, Mistral, DeepSeek, Faster-Whisper, and Fish Speech) are free to download and run on your own machine—you never pay us or Big Tech per-word or per-seat licensing fees. Our free guides help you choose the hardware and software that fit.',
     link: { label: 'Read our short guide to Open-Weight Models & Software →', to: '/models' },
   },
   {

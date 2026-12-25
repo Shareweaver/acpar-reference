@@ -366,7 +366,7 @@ export const ChooseLlmPage: React.FC<ChooseLlmPageProps> = ({ navigate }) => {
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-white hover:border-emerald-400"
           >
             <Server className="h-4 w-4 text-emerald-400" />
-            Compare Custom Servers
+            Compare Server Sizes
           </a>
           <a
             href="/leasing"
@@ -377,7 +377,7 @@ export const ChooseLlmPage: React.FC<ChooseLlmPageProps> = ({ navigate }) => {
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-white hover:border-sky-400"
           >
             <CalendarClock className="h-4 w-4 text-sky-300" />
-            See Leasing Options
+            About Leasing (Planned)
           </a>
         </div>
       </section>
