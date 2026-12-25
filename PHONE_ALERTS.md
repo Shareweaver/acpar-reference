@@ -44,7 +44,7 @@ Type the code, sign in, and tap **Turn on notifications**. Then tap **Send me a 
 
 **On Android, tell Chrome to trust your server.** Chrome reads each notification on the phone and hides the ones it takes for spam behind a warning. This happened to ours in our own test, and it could hide a real danger. Tap **Send me a test** and swipe down from the top. If you see a warning about possible spam:
 
-- Tap **Show notification**, then **Always show** or **Always allow**. If Chrome also asks, mark it as safe.
+- Tap **Show notification**, then **Always allow** (some versions say **Always show**). If Chrome also asks, mark it as safe.
 - Do not tap **Unsubscribe**. That turns the alerts off.
 
 If no warning comes now, one can still come later, so do the same then. Chrome may also take the permission away from pages you rarely open. It tells you when it does. Open your server page now and then, and check that notifications still say **On**.
