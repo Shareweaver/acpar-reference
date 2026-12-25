@@ -2,7 +2,7 @@
 
 A small app for your phone that comes from your own server. It sends a notification when an agent needs your OK or something looks dangerous, and it lets you act from wherever you are.
 
-There is no app store, no account with us, and no server of ours in between. **It is a first version. It has not been tried on a real phone yet, and has had no independent audit.**
+There is no app store, no account with us, and no server of ours in between. **It is a first version, with no independent audit.** It has been tried on one Android phone, where signing in, saying yes and saying no worked. Notifications on its locked screen are still being checked. It has not been tried on an iPhone.
 
 ## What you can do from the phone
 
@@ -41,6 +41,13 @@ acpar phone --address https://my-pc.tail1234.ts.net --ask /api/pull,/api/delete
 Type the code, sign in, and tap **Turn on notifications**. Then tap **Send me a test**.
 
 **Use a normal tab.** Private and incognito tabs always block notifications. If they are still blocked on Android, open Chrome's three dots, then **Settings**, **Site settings**, **Notifications**, and allow the page there. The setting called "Pop-ups and redirects" is something else.
+
+**Check that you would notice an alert.** Tap **Send one in 20 seconds**, lock the phone, and see what happens. Many phones keep the screen dark when a notification comes. Names differ by brand, so search your phone's settings for these words:
+
+- **Sound or vibration:** in the phone's notification settings for Chrome, make sure alerts from your server are not set to **Silent**. This matters most, because you hear it without looking.
+- **Waking the screen:** search for "wake screen" or "always on display". Without one of them, you see the alert only after you press the power button.
+- **Lock screen:** make sure notifications may show there. Some phones shrink them to small icons. Swipe down from the top to see the full list.
+- **Do Not Disturb** also hides or silences alerts.
 
 **4. Let the guard warn you too (recommended).** Without [ACPAR Guard](guard/README.md) you hear about agents that ask and agents that were shut out. With it you also hear about planted models, changed system files and an AI server left open. See [Get its alerts on your phone](guard/README.md#get-its-alerts-on-your-phone). With the `acpar` command, `GUARDS` goes into the `"gate"` part of `settings.json`.
 

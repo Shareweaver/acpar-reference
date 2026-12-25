@@ -24,7 +24,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **A gate cannot tell when a warning file is being held back.** If a feed stops loading, the last good copy is used until it expires. After a restart, warnings from a feed that is down are missing, and an older list that has not expired would be accepted.
 - **Holds, limits and reports work only in the self-hosted gate.** See [SECURITY_LEVELS.md](SECURITY_LEVELS.md) for what level 1 does not do. Level 2 is only partly built, and levels 3 to 5 are not.
 - **A guard or reporter can be fooled.** Its holds end after 24 hours and are capped at 3 an hour, and you can release or trust an agent at any time.
-- **The phone page has not been tried on a real phone,** only with a simulated passkey and simulated message carriers. It protects against agents, not against an intruder who controls the server.
+- **The phone page has been tried on one Android phone only,** where signing in, saying yes and saying no worked. Notifications on its locked screen are still being checked, and no iPhone has been tried. It protects against agents, not against an intruder who controls the server.
 - **Silence on your phone is not proof that all is well.** A server that lost power or internet, or that an intruder controls, sends nothing. See [PHONE_ALERTS.md](PHONE_ALERTS.md).
 - **A badge is a promise, not proof.** It shows that a guard you chose signed it, not that the guard works or that the agent is honest.
 - **Older copies of the self-hosted gate were too open.** In copies that have no `SECURITY_LEVELS.md`, a gate without `ALLOW_PATHS` let an agent you had permitted delete your models, and strangers could read its list of registered agents. Both are now closed by default. Update your copy.

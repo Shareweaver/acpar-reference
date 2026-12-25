@@ -227,6 +227,14 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
   assert.equal(first.title, 'Test from your AI server');
   checkToken(first.headers.authorization, 'https://web.push.apple.com', push.key);
 
+  // A test that waits, so that the owner can lock the phone. Two taps send one.
+  assert.equal((await call('alerts-test', { later: true }, session)).ok, true);
+  assert.equal((await call('alerts-test', { later: true }, session)).ok, true);
+  assert.equal(pushed.length, 0, 'it waits');
+  await new Promise((r) => setTimeout(r, 21_000));
+  assert.equal((await arrived('the later test')).title, 'Test from your AI server');
+  assert.equal(pushed.length, 0, 'only one was sent');
+
   // An agent asks for permission.
   const ask = async (key, target, body) => fetch(agentsUse + target, { method: 'POST', body, headers: { 'X-ACPAR-Proof': await signRequest(key, { url: agentsUse + target, method: 'POST', body }) } });
   const waiting = ask(agent, '/api/pull', '{"model":"secret-plan"}');

@@ -75,6 +75,7 @@ dialog::backdrop { background: #0008; }
     <p id="pop-ups-text" class="quiet"></p>
     <button id="alerts-on" class="main" hidden>Turn on notifications</button>
     <button id="alerts-test" hidden>Send me a test</button>
+    <button id="alerts-later" hidden>Send one in 20 seconds, so I can lock the phone</button>
     <button id="alerts-off" hidden>Turn off notifications</button>
   </div>
   <div id="recent" hidden>
@@ -253,7 +254,7 @@ function showPopUps(push) {
   const place = on ? $('recent') : $('server');
   if ($('pop-ups').nextElementSibling !== place) place.before($('pop-ups'));
   $('alerts-on').hidden = on || blocked || !canAlert;
-  $('alerts-test').hidden = $('alerts-off').hidden = !on;
+  $('alerts-test').hidden = $('alerts-later').hidden = $('alerts-off').hidden = !on;
 }
 
 $('alerts-on').onclick = run(async () => {
@@ -271,6 +272,7 @@ $('alerts-on').onclick = run(async () => {
   await refresh();
   say('Notifications are on. Send yourself a test.');
 });
+$('alerts-later').onclick = run(async () => { await call('alerts-test', { later: true }); say('Lock the phone now. The test comes in 20 seconds.'); });
 $('alerts-test').onclick = run(async () => { await call('alerts-test'); say('Sent. It should arrive within a few seconds.'); });
 $('alerts-off').onclick = run(async () => {
   await call('alerts-off');

@@ -363,6 +363,16 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, push 
       }
       if (push && call === 'alerts-off') return push.off(phone), send(200, { ok: true });
       if (push && call === 'alerts-test') {
+        if (json.later === true) {
+          // Time to lock the phone first. One at a time for each phone.
+          if (!testsLater.has(phone)) {
+            testsLater.set(phone, setTimeout(() => {
+              testsLater.delete(phone);
+              push.test(phone).catch((err) => console.error(JSON.stringify({ event: 'phone_test_failed', why: String(err.message) })));
+            }, TEST_LATER_MS).unref());
+          }
+          return send(200, { ok: true });
+        }
         const { result, why } = await push.test(phone);
         if (result === 'gone') fail('Notifications are off on this phone. Turn them on again.');
         if (result !== 'ok') fail(`The test could not be sent (${why}). Check that the server can reach the internet.`);
@@ -377,6 +387,9 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, push 
 
   return { ask, handle };
 }
+
+const TEST_LATER_MS = 20_000;
+const testsLater = new Map();
 
 const PAGE = fs.readFileSync(new URL('./owner-page.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const inline = (tag) => `'sha256-${sha256(PAGE.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))[1]).toString('base64')}'`;
