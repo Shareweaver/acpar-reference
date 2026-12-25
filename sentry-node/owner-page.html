@@ -28,7 +28,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-
 .stop { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .main { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 button:disabled { background: transparent; border: 1px dashed var(--line); color: var(--quiet); cursor: default; }
-#message { min-height: 26px; }
+/* It stays in view, because the button that was tapped can be far down the page. */
+#message { background: #1e3a8a; border-radius: 10px; color: #fff; padding: 12px 16px; position: sticky; top: 8px; z-index: 1; }
+#message:empty { display: none; }
 [hidden] { display: none !important; }
 summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
 .row { border-top: 1px solid var(--line); padding: 12px 0; }
@@ -253,7 +255,11 @@ function showPopUps(push) {
 }
 
 $('alerts-on').onclick = run(async () => {
-  if ((await Notification.requestPermission()) !== 'granted') throw new Error('Alerts are still off, because this device did not allow them.');
+  if (Notification.permission !== 'granted') say('Your browser now asks whether this page may send notifications. Tap Allow. The question can be small, near the web address.');
+  const allowed = await Notification.requestPermission();
+  if (allowed === 'denied') throw new Error('Alerts are off, because notifications are blocked for this page. Tap the icon beside the web address, then Permissions or Notifications, and allow them.');
+  if (allowed !== 'granted') throw new Error('Alerts are still off, because the question was not answered. Tap the button again. If you see no question, tap the icon beside the web address and allow notifications there.');
+  say('Turning on alerts.');
   const worker = await navigator.serviceWorker.register('/acpar/owner/worker.js', { scope: '/acpar/owner' });
   while (!worker.active) await new Promise((r) => setTimeout(r, 100));
   // One made for an older key of this gate would never get a message.
