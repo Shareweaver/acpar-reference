@@ -39,7 +39,7 @@ const SOURCE_FILES = [
   { name: 'KNOWN_LIMITATIONS.md', desc: 'What this does not do, what was broken before, and what is only planned.' },
   { name: 'acpar/gate.js', desc: 'The check you can add to your own server. Runs entirely on your machine.' },
   { name: 'SPEC.md', desc: 'The exact message formats and checks, so anyone can write a compatible version.' },
-  { name: 'SECURITY_LEVELS.md', desc: 'What security level 1 does and does not do. Levels 2 to 5 are only a plan.' },
+  { name: 'SECURITY_LEVELS.md', desc: 'What each security level does and does not do. Only level 1 is complete.' },
   { name: 'acpar/core.js', desc: 'Keys, signatures, replay checks and the Merkle log. Used by everything else.' },
   { name: 'acpar/service.js', desc: 'The registry rules: register, revoke, verify and the public log.' },
   { name: 'acpar/webbotauth.js', desc: 'Accepts and makes Web Bot Auth signatures, the shared standard large AI companies use.' },
@@ -57,6 +57,8 @@ const SOURCE_FILES = [
   { name: 'worker/store.js', desc: 'Database reads and writes for the Worker.' },
   { name: 'sentry-node/server.js', desc: 'The self-hosted gate. Can sit in front of Ollama or vLLM.' },
   { name: 'sentry-node/immune.js', desc: 'Puts agents that break the rules on hold, and counts signed reports about them.' },
+  { name: 'sentry-node/owner.js', desc: 'Makes risky requests wait for your OK, signed on your phone or another device.' },
+  { name: 'sentry-node/owner-page.html', desc: 'The page on that device, where you say yes or no.' },
   { name: 'sentry-node/store.js', desc: 'File storage for the self-hosted gate.' },
   { name: 'sentry-node/evidence.js', desc: 'Keeps that record on your own computer and sends only its fingerprint to be timestamped.' },
   { name: 'guard/README.md', desc: 'ACPAR Guard: what it watches, what it misses and how to run it.' },
@@ -76,7 +78,7 @@ const SOURCE_FILES = [
 ].map((f) => ({ ...f, startHere: START_HERE.includes(f.name), href: `/source/${f.name.replace(/\//g, '-')}.txt` }));
 
 const AI_AUDIT_PROMPT = `Audit the ACPAR source code. Assume the authors may be hostile.
-${SOURCE_FILES.filter((f) => /\.(js|json|py|tsx|sql)$|SPEC|KNOWN/.test(f.name))
+${SOURCE_FILES.filter((f) => /\.(js|json|html|py|tsx|sql)$|SPEC|KNOWN/.test(f.name))
   .map((f) => `- https://openweightsource.com${f.href}`)
   .join('\n')}
 
