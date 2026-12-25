@@ -20,7 +20,7 @@ const pretend = (() => {
   ];
   const alerts = [{
     title: 'A model name looks like one left by an intruder', time: now - HOUR, about: 'pretend-strange-name:latest',
-    advice: 'This is a pretend danger. On a real server you would read here what to do. Try deleting this model below.',
+    advice: 'This is a pretend danger. On a real server you would read here what to do. Try deleting this model under "Models".',
   }];
   const prepared = new Map();
   const named = (id) => agents.find((a) => a.id === id)?.name;
