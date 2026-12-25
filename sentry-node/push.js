@@ -126,9 +126,13 @@ export function openPush({ dir, phones, retrySeconds = RETRY_SECONDS }) {
         signal: AbortSignal.timeout(10_000),
       });
       await res.body?.cancel();
-      if (res.ok) return { result: 'ok' };
+      if (res.ok) {
+        console.log(JSON.stringify({ event: 'phone_alert_accepted', carrier: new URL(carrier).hostname }));
+        return { result: 'ok' };
+      }
       if (res.status === 404 || res.status === 410) {
         remove(s.endpoint);
+        console.error(JSON.stringify({ event: 'phone_alert_failed', error: `${new URL(carrier).hostname} no longer knows this phone. Turn notifications on again there.` }));
         return { result: 'gone' };
       }
       return { result: res.status === 429 || res.status >= 500 ? 'later' : 'refused', why: `HTTP ${res.status}` };

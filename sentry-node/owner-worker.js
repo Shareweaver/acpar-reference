@@ -1,5 +1,6 @@
 // Runs on the owner's phone when a message arrives. It shows the message and opens the owner's page.
-// It keeps nothing and fetches nothing. The gate sends only fixed words.
+// It keeps nothing and fetches nothing, not even an icon: a sleeping phone may not reach the server,
+// and the message would wait for it. The gate sends only fixed words.
 const PAGE = '/acpar/owner';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -15,7 +16,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(message.title || 'Your AI server', {
       body: message.body || 'Open the page to see what is new.',
-      icon: `${PAGE}/icon.png`,
+      vibrate: [200, 100, 200],
     })
   );
 });
