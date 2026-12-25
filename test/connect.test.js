@@ -52,10 +52,11 @@ test('an ordinary app reaches a protected server through the connector', async (
   await new Promise((r) => gate.stdout.once('data', r));
   const origin = `http://127.0.0.1:${PORT}`;
   const good = await startConnector({ key, origin, port: 0 });
+  const docker = await startConnector({ key, origin, port: 0, dockerApps: true });
   const bad = await startConnector({ key: stranger, origin, port: 0 });
   t.after(() => {
     gate.kill();
-    for (const s of [model, good, bad]) {
+    for (const s of [model, good, bad, docker]) {
       s.close();
       s.closeAllConnections();
     }
@@ -69,6 +70,9 @@ test('an ordinary app reaches a protected server through the connector', async (
   assert.ok(answer.chunks.at(-1).at - answer.chunks[0].at > 150, 'words arrive as they are produced');
   assert.equal((await get(port, { path: '/api/tags', method: 'GET' })).status, 200);
 
+  const fromDocker = (p, more) => get(p, { path: '/api/tags', method: 'GET', headers: { Host: `host.docker.internal:${p}`, ...more } });
+  assert.equal((await fromDocker(docker.address().port)).status, 200, 'apps inside Docker Desktop, if you allow them');
+
   const before = seen.length;
   assert.equal((await get(bad.address().port)).status, 403, 'a key that is not permitted is refused');
   for (const p of ['/api/delete', '/api/pull', '/api/chat/../delete', '/api//chat', '/api/ch%61t', '//evil.example/api/chat']) {
@@ -77,6 +81,8 @@ test('an ordinary app reaches a protected server through the connector', async (
   assert.equal((await get(port, { headers: { Origin: 'https://evil.example' } })).status, 403);
   assert.equal((await get(port, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
   assert.equal((await get(port, { headers: { Host: 'evil.example' } })).status, 403);
+  assert.equal((await fromDocker(port)).status, 403, 'off by default');
+  assert.equal((await fromDocker(docker.address().port, { 'User-Agent': 'Mozilla/5.0 (X11) Chrome/140' })).status, 403, 'never a browser');
   assert.equal(seen.length, before, 'none of those reached the model');
 
   await new Promise((resolve) => {

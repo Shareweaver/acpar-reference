@@ -12,10 +12,73 @@ ACPAR lets you put a lock on your own AI server and decide which outside agents 
 
 **Who it is for today:** home and small-office servers with everyday business information, research labs, creators, and builders who want to keep their AI local. **Not for** clinics, banks, utilities, or anything that holds health, payment or legal case records. Those need [levels](SECURITY_LEVELS.md) that are not built.
 
-**Running Ollama?** [deploy/](deploy/README.md) puts HTTPS and the gate in front of it with one command, on
-Linux, a VPS or a Mac.
+## Install it with one command
 
-## Protect Ollama in five minutes
+You need an AI server that is already running, such as Ollama, LM Studio, vLLM or llama.cpp.
+
+**Linux** (tested on Ubuntu and Alpine) **or Mac** (not tested yet), in a terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.sh | sh
+```
+
+**Windows** (tested on one Windows 10 PC, not on Windows 11), in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.ps1 | iex
+```
+
+It asks for no password. It puts everything in one folder, `.acpar`, in your home folder, plus the `acpar` command, and turns on every [level 1](SECURITY_LEVELS.md) protection. It finds your AI server by itself. You can [read the script](install.sh) first. If it says the full path of the command, such as `~/.local/bin/acpar`, use that instead of `acpar`.
+
+```bash
+acpar start      # runs the lock, until you press Ctrl+C
+acpar check      # in a second terminal: is a stranger refused, and do you get through?
+```
+
+Now point your apps at `http://127.0.0.1:11435` instead of Ollama's own address. [examples/](examples/README.md) has copy-and-paste settings for Open WebUI, LangChain, LlamaIndex, CrewAI, Continue and others.
+
+```bash
+acpar add my-agent      # let in one more agent, with its own key
+acpar remove my-agent   # shut it out, at once
+acpar list
+acpar autostart on      # start by itself with the computer (Linux only so far)
+```
+
+An agent that asks for three different closed things within an hour is put on hold until you release it. `acpar list` shows this, with the command that lets it back in. Your own apps on this computer are refused too, but never put on hold.
+
+**What this does and does not protect.** The lock controls requests that go through it. On its own computer, any program can still talk to the AI server directly. It starts to matter when other computers or outside agents use your AI.
+
+To update, stop ACPAR, run the install command again and start it. Your keys and settings stay. To remove it: `acpar autostart off` on Linux, then delete `~/.acpar` and `~/.local/bin/acpar`. That deletes your keys too.
+
+### Let other computers in
+
+You need a domain that points at the server, such as `ai.example.com`, ports 80 and 443 open, and [Caddy](https://caddyserver.com/docs/install), a free program that adds HTTPS:
+
+```bash
+acpar setup --address https://ai.example.com     # then stop and start ACPAR
+sudo caddy reverse-proxy --from ai.example.com --to 127.0.0.1:8788
+```
+
+That runs until you close it. To keep it on, put this in `/etc/caddy/Caddyfile` and run `sudo systemctl reload caddy`:
+
+```
+ai.example.com {
+	reverse_proxy 127.0.0.1:8788
+}
+```
+
+On the other computer, install ACPAR too. It prints **"This computer's ID"**. No secret has to travel: give only that ID to the server.
+
+```bash
+acpar add my-laptop --id did:acpar:...           # on the server, then stop and start ACPAR
+acpar connect --url https://ai.example.com       # on the laptop
+```
+
+Never open the AI server's own port, such as 11434, to the network. `acpar check` tells you if neighbors on your network can reach it. It cannot test from the internet.
+
+**Prefer Docker?** [deploy/](deploy/README.md) runs HTTPS, the gate and Ollama together, on Linux, a VPS or a Mac.
+
+## Do it by hand
 
 You need Node.js 20 or newer. These commands also work with vLLM, llama.cpp, LM Studio or any HTTP server.
 
@@ -72,6 +135,7 @@ import acpar
 # As an agent
 key = acpar.load_key("agent-key.json")
 headers = {"X-ACPAR-Proof": acpar.sign_request(key, url, "POST", body)}
+client = httpx.Client(auth=acpar.httpx_auth("agent-key.json"))  # or let httpx sign everything
 
 # As a server
 gate = acpar.Gate("https://ai.example.com", allow={"did:acpar:..."})
@@ -136,6 +200,8 @@ The gate decides who gets in. [ACPAR Guard](guard/README.md) keeps watching afte
 | `gate.js` | only the `registry`, `webBots` and warning feeds you choose, if any |
 | `acpar.py` | nothing |
 | Command-line tool | only the address you give it |
+| `install.sh`, `install.ps1` | GitHub, and nodejs.org if you have no Node.js 20 or newer |
+| `acpar setup`, `start`, `check` | only this computer, and your `--address` if you set one |
 | Cloudflare version and `scripts/anchor-sth.js` | OpenTimestamps calendars, plus the registry being checked |
 
 ## Host your own public registry on Cloudflare

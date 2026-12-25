@@ -64,7 +64,7 @@ export async function findExposed(origin, addresses = ownNetworkAddresses()) {
   return tried.filter(Boolean);
 }
 
-function ownNetworkAddresses() {
+export function ownNetworkAddresses() {
   return Object.values(os.networkInterfaces()).flat().filter((i) => !i.internal && !i.address.startsWith('fe80')).map((i) => i.address);
 }
 

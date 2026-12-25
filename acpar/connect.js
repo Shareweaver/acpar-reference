@@ -3,6 +3,7 @@
  * request with your key and passes it on. Point the app at http://127.0.0.1:<port>.
  * With `signatureAgent` (your website) it signs the Web Bot Auth way.
  * With `mandate` (an encoded mandate) it sends that along.
+ * With `dockerApps`, apps inside Docker Desktop on this computer may use it too.
  * With `readBadge` it sends the badge that function returns, read again for each request.
  */
 
@@ -15,7 +16,7 @@ import { signWebBotAuth } from './webbotauth.js';
 
 const MAX_BODY = 100 * 1024 * 1024;
 
-export function startConnector({ key, origin, port, signatureAgent, mandate, readBadge }) {
+export function startConnector({ key, origin, port, signatureAgent, mandate, readBadge, dockerApps = false }) {
   const server = http.createServer(async (req, res) => {
     const refuse = (status, error) => {
       res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -24,6 +25,10 @@ export function startConnector({ key, origin, port, signatureAgent, mandate, rea
     try {
       const { port: actual } = server.address();
       const local = [`127.0.0.1:${actual}`, `localhost:${actual}`];
+      // Apps inside Docker Desktop call this computer by this name. A web page could borrow the name on a
+      // hostile network, and browsers do not always mark such a request. So it is off by default, and
+      // requests that look like a browser are refused there.
+      if (dockerApps && !/mozilla/i.test(req.headers['user-agent'] || '')) local.push(`host.docker.internal:${actual}`);
       // Without these two checks, any web page you visit could use your key.
       if (!local.includes(req.headers.host)) return refuse(403, 'Use http://127.0.0.1.');
       if (req.headers.origin || (req.headers['sec-fetch-site'] ?? 'none') !== 'none') {

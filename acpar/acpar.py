@@ -5,6 +5,7 @@ Needs one package:  pip install cryptography
 Agent:
     key = load_key("agent-key.json")
     headers = {"X-ACPAR-Proof": sign_request(key, url, "POST", body_bytes)}
+    client = httpx.Client(auth=httpx_auth("agent-key.json"))  # or let httpx sign everything
 
 Gate:
     gate = Gate("https://api.example.com", allow={"did:acpar:..."})
@@ -74,6 +75,25 @@ def sign_request(key, url: str, method: str = "GET", body: bytes = b"") -> str:
     }
     signed = {"payload": payload, "sig": private.sign(_signing_input(payload)).hex()}
     return _b64(canonicalize(signed).encode())
+
+
+def httpx_auth(key_file: str):
+    """Signs every request of an httpx client, which most Python AI libraries accept. Needs httpx.
+
+        httpx.Client(auth=httpx_auth("agent-key.json"))
+    """
+    import httpx
+
+    key = load_key(key_file)
+
+    class Auth(httpx.Auth):
+        requires_request_body = True
+
+        def auth_flow(self, request):
+            request.headers["X-ACPAR-Proof"] = sign_request(key, str(request.url), request.method, request.content)
+            yield request
+
+    return Auth()
 
 
 class MemoryNonces:
