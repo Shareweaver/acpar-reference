@@ -83,6 +83,49 @@ const SCENARIOS: Record<
   },
 };
 
+const LEVELS = [
+  {
+    number: 1,
+    status: 'Built',
+    who: 'A home server with your business information',
+    against: 'Strangers, automated scans, and an agent that misbehaves or runs away.',
+    adds: 'Only agents you named get in. Each has a request limit, and one that keeps breaking the rules is shut out. A private record shows what happened.',
+  },
+  {
+    number: 2,
+    status: 'Partly built',
+    who: 'A small office with several people and agents',
+    against: 'A stolen key file, or a careless insider.',
+    adds: 'Built: risky requests wait for your OK on your phone. Built but untested: an AI that cannot reach the internet. Planned: keys on a USB key that cannot be copied.',
+  },
+  {
+    number: 3,
+    status: 'Planned',
+    who: 'A company with customer, health or payment data',
+    against: 'Organized criminals, or a dishonest insider.',
+    adds: 'Two people for risky changes, records copied off the server, and an independent audit.',
+  },
+  {
+    number: 4,
+    status: 'Not possible yet',
+    who: 'Hospitals, utilities and banks',
+    against: 'Well-funded teams working for months.',
+    adds: 'Officially tested encryption, hardware proof of what is running, and staff watching day and night.',
+  },
+  {
+    number: 5,
+    status: 'Not claimed',
+    who: 'National security servers',
+    against: 'The most capable governments.',
+    adds: 'Only the responsible government can approve a system for this. Do not use ACPAR for it.',
+  },
+];
+
+const LEVEL_STATUS: Record<string, string> = {
+  Built: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+  'Partly built': 'border-amber-400/40 bg-amber-400/10 text-amber-300',
+};
+
 export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
   const [scenario, setScenario] = useState<HandshakeScenario>('verified');
   const active = SCENARIOS[scenario];
@@ -296,11 +339,87 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               </li>
               <li className="flex gap-2.5">
                 <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold uppercase text-emerald-400">Today</span>
+                <span>A self-hosted gate can shut out an agent that keeps breaking the rules, and can ask for your OK before requests you marked as risky.</span>
+              </li>
+              <li className="flex gap-2.5">
+                <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold uppercase text-emerald-400">Today</span>
                 <span>Operators can publish signed warnings about bad agents. Each owner chooses whom to follow and how many must agree, and can overrule any warning.</span>
               </li>
             </ul>
           </article>
         </div>
+      </section>
+
+      {/* Five security levels */}
+      <section id="levels" className="mt-20 space-y-8 border-t border-slate-800/80 pt-16">
+        <div className="max-w-3xl">
+          <h2 className="font-display text-3xl font-bold text-white">Five Security Levels</h2>
+          <p className="mt-2 text-slate-300">
+            How much protection you need depends on what you keep and who might want it. Each level adds to the one
+            before. Level 1 is built. No level makes a server impossible to break into, and nobody independent has
+            audited ACPAR yet.
+          </p>
+        </div>
+
+        <ol className="space-y-4">
+          {LEVELS.map((level) => (
+            <li key={level.number} className="glass-panel rounded-2xl p-6 lg:grid lg:grid-cols-12 lg:gap-6">
+              <div className="lg:col-span-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-display text-xl font-bold text-white">Level {level.number}</span>
+                  <span
+                    className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${
+                      LEVEL_STATUS[level.status] ?? 'border-slate-600 text-slate-300'
+                    }`}
+                  >
+                    {level.status}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">{level.who}</p>
+              </div>
+              <div className="mt-4 space-y-2 text-sm leading-relaxed text-slate-300 lg:col-span-8 lg:mt-0">
+                <p>
+                  <strong className="text-white">Meant to hold against:</strong> {level.against}
+                </p>
+                <p>
+                  <strong className="text-white">{level.number === 5 ? 'What it takes:' : 'What it adds:'}</strong> {level.adds}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="glass-panel rounded-2xl p-7">
+            <h3 className="font-display text-xl font-bold text-white">Your OK, on your phone</h3>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              You choose which requests are risky, such as deleting a model. When an agent sends one, it waits. You see
+              exactly what it asked for and approve it with your face, fingerprint or PIN. No answer means no. The same
+              page has a button that stops every agent at once.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+              Early version: tested with a simulated phone, not a real one yet. It needs a web address with https.
+            </p>
+          </div>
+          <div className="glass-panel rounded-2xl p-7">
+            <h3 className="font-display text-xl font-bold text-white">An immune response</h3>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Agents and guards you chose can report a bad agent, and your gate stops answering it. One ordinary agent alone
+              can never shut out another, because criminals would use that against good ones. You can overrule any of it.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+              It only closes your own door. It never attacks or enters anyone else&apos;s computer.
+            </p>
+          </div>
+        </div>
+
+        <a
+          href="https://github.com/Shareweaver/acpar-reference/blob/main/SECURITY_LEVELS.md"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 hover:text-emerald-200"
+        >
+          Read how to turn on level 1, and what it cannot do
+          <ArrowRight className="h-4 w-4" />
+        </a>
       </section>
 
       {/* Section 5: Open-Source Licensing, Federated Operations & Sustainability */}
@@ -425,7 +544,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               problem:
                 'An automated sentinel agent misreads a harmless traffic spike as rogue behavior and cuts off a business’s operations.',
               mitigation:
-                'Today: nobody but the key holder can revoke an identity. Shared warnings expire, can be withdrawn, need several operators to agree by default, and can be overruled by each owner. Planned: a graduated response tier (Rate-Limit / Throttle → Quarantine Warning → Temporary Suspension → Hard Revocation) paired with a fast, cryptographically signed appeal and re-attestation path.',
+                'Today: nobody but the key holder can revoke an identity. Shared warnings expire, can be withdrawn, need several operators to agree by default, and can be overruled by each owner. A self-hosted gate alone only slows a busy agent down. Shut-outs based on reports end after 24 hours, and the owner can release any agent at once. Planned: a signed way for a shut-out agent to appeal.',
             },
             {
               num: '03',
@@ -433,7 +552,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               problem:
                 'Everyday business servers and older consumer GPUs may not have enterprise-grade HSM/TEE chips.',
               mitigation:
-                'Today: ordinary software keys work everywhere. Planned: tiered trust levels: Level 1 (Air-Gapped / Unregistered for private local use), Level 2 (Software/TPM-Backed Key for small business agents with capped capability scopes), and Level 3 (Full HSM/TEE Hardware Attestation for financial, healthcare, or government agents).',
+                'Today: ordinary software keys work everywhere. Level 1 needs no special hardware. Planned: keys on a USB key or security chip from level 2, and hardware proof of what is running only at level 4.',
             },
             {
               num: '04',
