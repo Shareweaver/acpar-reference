@@ -9,7 +9,8 @@ import {
   Building2,
   Info,
 } from 'lucide-react';
-import { CORPORATE_INFO, RoutePath } from '../config';
+import { PlannedNotice } from '../components/PlannedNotice';
+import { RoutePath } from '../config';
 
 interface LeasingPageProps {
   navigate: (to: RoutePath) => void;
@@ -49,17 +50,23 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
       <div className="max-w-3xl">
         <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-sky-300">
           <CalendarClock className="h-4 w-4" />
-          Path C · Sovereign Hardware Leasing (OpEx)
+          Path C · Hardware Leasing · Planned
         </div>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          Lease Dedicated AI Hardware—With Zero Cloud Lock-In
+          Leasing an AI Machine: How It Could Work
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-300 sm:text-lg">
           Want private, on-site open-weight AI without paying thousands upfront—or only need heavy
-          AI compute for a temporary deployment? Path C connects you with vetted commercial
-          equipment-leasing partners so you keep your data in-house on a predictable monthly budget.
+          AI compute for a temporary deployment? This page explains how leasing generally compares with
+          buying, so you know what to ask.
         </p>
       </div>
+
+      <PlannedNotice title="Leasing is planned, not available yet">
+        We do not have a leasing partner today, so you cannot lease a machine through us. Everything
+        on this page is general information. You can start now for free with a computer you already
+        own.
+      </PlannedNotice>
 
       {/* Credit & Underwriting Notice */}
       <section className="mt-10 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-6">
@@ -70,11 +77,12 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
               Pricing Depends on Credit Profile &amp; Lease Term
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
-              Monthly lease payments are determined by our vetted commercial leasing partners based
+              Leasing companies usually set monthly payments based
               on <strong className="text-white">business and/or personal credit</strong>, time in
               business, down-payment structure, and term length (commonly 12, 24, or 36 months, with
               short-term project structures available for qualifying organizations). The figures
-              below are illustrative 36-month estimates—not a binding credit offer.
+              below are our own rough 36-month estimates. No leasing company has quoted them, and
+              they are not an offer.
             </p>
           </div>
         </div>
@@ -88,8 +96,7 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
               What Purchased Systems Cost When Leased
             </h2>
             <p className="mt-2 text-sm text-slate-400">
-              Comparing the exact 4 sovereign server tiers from Path B against illustrative monthly
-              commercial lease ranges (subject to credit approval).
+              Our 4 example server tiers, with our own rough guess at a monthly lease for each.
             </p>
           </div>
           <a
@@ -110,8 +117,8 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
             <thead>
               <tr className="border-b border-slate-800 bg-slate-900/90 font-mono text-xs uppercase tracking-wider text-slate-300">
                 <th className="px-4 py-3.5">AI Server Tier</th>
-                <th className="px-4 py-3.5">Purchase (Path B)</th>
-                <th className="px-4 py-3.5 text-sky-300">Est. Monthly Lease (Path C)*</th>
+                <th className="px-4 py-3.5">Purchase (Estimate)</th>
+                <th className="px-4 py-3.5 text-sky-300">Monthly Lease (Our Guess)*</th>
                 <th className="px-4 py-3.5">Typical Operator</th>
               </tr>
             </thead>
@@ -130,10 +137,9 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
           </table>
         </div>
         <p className="mt-3 text-xs text-slate-400">
-          * Illustrative 36-month commercial lease estimates based on average-to-strong credit.
-          Actual monthly rate, buyout option ($1 buyout or Fair Market Value), and optional monthly
-          maintenance/model-update retainer are confirmed during underwriting. Open-weight AI models
-          running on the machine remain $0.
+          * Our own rough 36-month estimates, assuming average-to-strong credit. A real leasing company
+          sets the actual rate and the buyout option ($1 buyout or Fair Market Value). The open-weight
+          models we list are free to download.
         </p>
       </section>
 
@@ -198,8 +204,7 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Want to prove the ROI of an in-house AI server to your board, partners, or department
-              first? Lease a dedicated unit, pair it with an optional monthly support retainer, and
-              exercise a buyout or scale up once the numbers speak for themselves.
+              first? A lease lets you try a dedicated unit, then exercise a buyout or scale up once the numbers speak for themselves.
             </p>
           </div>
         </div>
@@ -210,14 +215,14 @@ export const LeasingPage: React.FC<LeasingPageProps> = ({ navigate }) => {
         <div>
           <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-sky-300">
             <ShieldCheck className="h-4 w-4" />
-            Ready for a Tailored Leasing Estimate?
+            Start Today for Free
           </div>
           <h2 className="mt-2 font-display text-2xl font-bold text-white">
-            Select &ldquo;Predictable Monthly (OpEx)&rdquo; in Our 2-Minute Diagnostic
+            See What Size of Machine You Would Need
           </h2>
           <p className="mt-2 text-sm text-slate-300">
-            {CORPORATE_INFO.entity} will match your workload to the right server tier and connect
-            you with vetted leasing partners—zero data brokerage, zero cloud lock-in.
+            Our free 2-minute finder suggests models and a machine size. You may find that the computer
+            you already own is enough.
           </p>
         </div>
         <a

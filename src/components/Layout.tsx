@@ -33,8 +33,8 @@ const INFO_DROPDOWN_ITEMS: { path: RoutePath; label: string }[] = [
   { path: '/choose-llm', label: 'Help Me Choose My LLM' },
   { path: '/choose-chat-app', label: 'Best Chat App & File Search' },
   { path: '/models', label: 'Open-Weight Models & Software' },
-  { path: '/servers', label: 'Custom AI Servers (Path B)' },
-  { path: '/leasing', label: 'Hardware Leasing (Path C)' },
+  { path: '/servers', label: 'AI Server Guide (Builds Planned)' },
+  { path: '/leasing', label: 'Hardware Leasing (Planned)' },
   { path: '/guide', label: 'Free E-Book (PDF)' },
   { path: '/diagnostic', label: 'Hardware Diagnostic' },
   { path: '/protocol', label: 'ACPAR Protocol' },
@@ -329,7 +329,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentPath, navigate, children 
                     onClick={(e) => handleNav(e, '/servers')}
                     className="text-slate-400 transition hover:text-emerald-300"
                   >
-                    Custom AI Servers (Path B)
+                    AI Server Guide (Builds Planned)
                   </a>
                 </li>
                 <li>
@@ -338,7 +338,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentPath, navigate, children 
                     onClick={(e) => handleNav(e, '/leasing')}
                     className="text-slate-400 transition hover:text-emerald-300"
                   >
-                    Hardware Leasing (Path C)
+                    Hardware Leasing (Planned)
                   </a>
                 </li>
                 <li>

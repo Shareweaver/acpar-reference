@@ -86,7 +86,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({ navigate }) => {
           </p>
           <p className="mt-3 text-sm leading-relaxed text-slate-300">
             Your only cost is the <strong className="text-white">hardware</strong> to run them (a
-            computer you already own, a custom-built machine, or a monthly lease) plus ordinary
+            computer you already own, or one you buy) plus ordinary
             electricity.
           </p>
         </div>

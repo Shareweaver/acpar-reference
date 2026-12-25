@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
-import { CORPORATE_INFO, RoutePath } from '../config';
+import { PlannedNotice } from '../components/PlannedNotice';
+import { RoutePath } from '../config';
 
 interface ServersPageProps {
   navigate: (to: RoutePath) => void;
@@ -109,7 +110,7 @@ const TIERS: ServerTier[] = [
     badgeClass: 'border-purple-400/40 bg-purple-400/10 text-purple-300',
     title: 'Enterprise AI Server',
     nickname: 'The Private Department Cluster',
-    cost: '$25,000 – $65,000+ (or Lease)',
+    cost: '$25,000 – $65,000+ ',
     vram: '192 GB – 384 GB+ VRAM',
     whoNeedsIt:
       'Mid-to-large organizations (50–500+ staff), regional healthcare/legal networks, manufacturing & ag-tech groups replacing $5,000–$20,000+/mo in cloud AI bills.',
@@ -137,7 +138,7 @@ export const ServersPage: React.FC<ServersPageProps> = ({ navigate }) => {
       <div className="max-w-3xl">
         <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-amber-300">
           <Server className="h-4 w-4" />
-          Path B · Custom Component Brokering &amp; Sovereign Hardware
+          Path B · AI Server Guide · Custom Builds Planned
         </div>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
           What Does a Private AI Server Actually Look Like?
@@ -148,6 +149,11 @@ export const ServersPage: React.FC<ServersPageProps> = ({ navigate }) => {
           ballpark costs, what each machine can run, and who needs it.
         </p>
       </div>
+
+      <PlannedNotice title="Custom builds are planned, not available yet">
+        We do not build or sell machines today, and we do not have a builder lined up. Use this page
+        as a free shopping guide. The costs are estimates, so check current prices before you buy.
+      </PlannedNotice>
 
       {/* Quick Comparison Table */}
       <section className="mt-10 overflow-x-auto rounded-2xl border border-slate-800">
@@ -255,7 +261,7 @@ export const ServersPage: React.FC<ServersPageProps> = ({ navigate }) => {
                   }}
                   className="inline-flex items-center gap-1.5 font-semibold text-emerald-400 hover:text-emerald-300"
                 >
-                  Request a tailored quote for this tier
+                  Check whether this size fits you
                   <ArrowRight className="h-3.5 w-3.5" />
                 </a>
               </div>
@@ -264,14 +270,14 @@ export const ServersPage: React.FC<ServersPageProps> = ({ navigate }) => {
         })}
       </section>
 
-      {/* How Path B Brokering Works */}
+      {/* How custom builds are planned to work */}
       <section className="mt-14 rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-8 sm:p-10">
         <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-emerald-300">
           <Wrench className="h-4 w-4" />
-          How Path B Custom Component Brokering Works
+          Planned · Not Available Yet
         </div>
         <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
-          Transparent Sourcing. Ready to Plug In. 100% Yours.
+          How We Plan for Custom Builds to Work
         </h2>
         <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-5">
@@ -284,16 +290,15 @@ export const ServersPage: React.FC<ServersPageProps> = ({ navigate }) => {
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-5">
             <div className="font-mono text-xs text-amber-300">02 // SOURCE, BUILD &amp; TUNE</div>
             <p className="mt-2 text-sm text-slate-300">
-              {CORPORATE_INFO.entity} sources your exact components on order with a transparent
-              brokering fee, burn-in tests the hardware, and pre-loads your free open-weight AI
-              stack.
+              The plan: a builder orders the parts, tests the machine, and loads the free AI software.
+              Any fee would be shown up front.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-5">
             <div className="font-mono text-xs text-sky-300">03 // OWN IT OUTRIGHT</div>
             <p className="mt-2 text-sm text-slate-300">
-              Plug it into your office or shop. You own the hardware, the data, and the weights—or
-              choose Path C commercial leasing if you prefer monthly OpEx.
+              The plan: you plug it in at your office or shop, and you own the machine and everything
+              on it.
             </p>
           </div>
         </div>

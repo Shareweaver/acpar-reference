@@ -75,7 +75,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 <p className="mt-3 text-base leading-relaxed text-slate-200">
                   Built for owners of farms, shops, laundromats, medical/legal offices, and studios—no
                   tech jargon. Learn how owning your own AI machine keeps your files private and saves
-                  money, then get matched to DIY, custom-built, or leased hardware in 2 minutes.
+                  money, then see which free models and machine size suit you in 2 minutes.
                 </p>
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -183,8 +183,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 Non-Technical Path
               </div>
               <p className="mt-2 text-sm text-slate-300">
-                A 3-stage diagnostic routes farms, shops, studios, and teams to DIY, custom-sourced,
-                or leased AI hardware.
+                A 3-stage diagnostic helps farms, shops, studios, and teams find the right free models and
+                machine size.
               </p>
             </div>
           </div>
@@ -386,14 +386,14 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                     },
                     {
                       label: 'Path B',
-                      title: 'Custom Brokering',
-                      desc: 'Beginner to Enterprise server tiers',
+                      title: 'Custom Builds (Planned)',
+                      desc: 'For now, a free guide to server sizes',
                       to: '/servers' as RoutePath,
                     },
                     {
                       label: 'Path C',
-                      title: 'Hardware Leasing',
-                      desc: 'Predictable OpEx with zero lock-in',
+                      title: 'Leasing (Planned)',
+                      desc: 'For now, how leasing usually works',
                       to: '/leasing' as RoutePath,
                     },
                   ] as const

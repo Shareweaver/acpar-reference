@@ -127,8 +127,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ navigate }) => {
               className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
             >
               <option>General Question</option>
-              <option>Hardware Brokering / Custom Build</option>
-              <option>Hardware Leasing Inquiry</option>
+              <option>Custom Build (Planned)</option>
+              <option>Hardware Leasing (Planned)</option>
               <option>ACPAR Protocol / Partnership</option>
               <option>Press &amp; Media Inquiry</option>
             </select>

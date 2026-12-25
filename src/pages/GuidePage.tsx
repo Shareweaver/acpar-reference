@@ -484,23 +484,23 @@ export const GuidePage: React.FC<GuidePageProps> = ({ navigate }) => {
               </p>
             </div>
             <div className="print-card rounded-xl border border-slate-800 bg-slate-950/60 p-5">
-              <div className="font-mono text-xs text-amber-300">PATH B</div>
+              <div className="font-mono text-xs text-amber-300">PATH B · PLANNED</div>
               <h3 className="mt-1 font-display text-lg font-bold text-white">
                 Custom-Built Machine
               </h3>
               <p className="mt-2 text-sm text-slate-300">
-                We diagnose your workflow, source the exact GPU, memory, and quiet chassis, tailor
-                the software, and ship it ready to plug in.
+                Not available yet. The plan is a quiet machine sized for your work, with the free
+                software already loaded and ready to plug in.
               </p>
             </div>
             <div className="print-card rounded-xl border border-slate-800 bg-slate-950/60 p-5">
-              <div className="font-mono text-xs text-sky-300">PATH C</div>
+              <div className="font-mono text-xs text-sky-300">PATH C · PLANNED</div>
               <h3 className="mt-1 font-display text-lg font-bold text-white">
                 Monthly Hardware Lease
               </h3>
               <p className="mt-2 text-sm text-slate-300">
-                Companies preferring a predictable monthly expense over upfront cost—vetted leasing
-                partners with zero cloud vendor lock-in.
+                Not available yet. The plan is for companies that prefer a predictable monthly expense
+                over an upfront cost.
               </p>
             </div>
           </div>

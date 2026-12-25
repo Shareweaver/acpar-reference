@@ -38,8 +38,8 @@ export const TermsPage: React.FC<LegalPageProps> = ({ navigate }) => {
             The Site provides educational materials, open-source protocol documentation for ACPAR (
             <code className="text-emerald-300">did:acpar</code>), and an interactive Beginner
             Diagnostic Funnel designed to help individuals and businesses evaluate self-hosted
-            open-weight AI options (DIY guides, custom component brokering inquiries, and hardware
-            leasing introductions). Diagnostic outputs are informational recommendations only and do
+            open-weight AI options (DIY guides and hardware
+            information). Diagnostic outputs are informational recommendations only and do
             not constitute a binding quote, warranty, legal advice, or regulatory compliance
             certification.
           </p>
@@ -47,13 +47,12 @@ export const TermsPage: React.FC<LegalPageProps> = ({ navigate }) => {
 
         <section>
           <h2 className="font-display text-xl font-semibold text-white">
-            3. Hardware Brokering &amp; Leasing Introductions
+            3. Custom Hardware &amp; Leasing (Planned)
           </h2>
           <p className="mt-2.5">
-            Any custom hardware sourcing, assembly, tuning, or third-party hardware leasing
-            arrangements initiated through contact with {CORPORATE_INFO.entity} are governed by
-            separate written agreements executed between you and {CORPORATE_INFO.entity} or the
-            applicable vetted leasing partner.
+            {CORPORATE_INFO.entity} does not currently offer custom hardware sourcing, assembly, or
+            leasing introductions. If these services become available, each would be governed by a
+            separate written agreement.
           </p>
         </section>
 
