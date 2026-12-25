@@ -122,8 +122,10 @@ A tree head is a signed statement made with the registry's log key:
 
 A gate can keep a private log of its own. Each leaf is canonical JSON, hashed as in the registry log, with a `time`, a random `salt` and a `type`:
 
-- `decision`: `aud`, `method`, `path`, `body` (hash) and `decision`. `ALLOW` adds `signer`, the exact `proof` and any `mandate`. For Web Bot Auth it adds `signature` and `signatureInput` instead of `proof`. `BLOCK` adds `reason`.
+- `decision`: `aud`, `method`, `path`, `body` (hash) and `decision`. `ALLOW` adds `signer`, the exact `proof` and any `mandate`. For Web Bot Auth it adds `signature` and `signatureInput` instead of `proof`. `BLOCK` adds `reason` and a fixed `code`, and `signer` and `proof` if the agent's signature on that request was checked.
 - `result`: `for` (number of the decision), `status`, `body` (hash of the answer) and `complete`.
+- `hold`: `about`, `by`, `reason`, `at` and `until` (`null`: until the owner releases it).
+- `report`: `reporter`, `about`, `reason` and the signed `statement`.
 - `refusals-not-kept`: `count`. A gate may limit how many refusals it records, but must record every `ALLOW` before acting on it.
 
 A head is `{ "type": "evidence-head", "log": "<log public key>", "size": 4, "root": "<hex>", "time": "<ISO 8601>" }`, signed with the log key. The SHA-256 of the signed head's canonical JSON is what gets timestamped.
@@ -148,6 +150,18 @@ An operator can publish one signed statement listing agents that misbehaved. It 
 `reason` is `abuse`, `impersonation`, `spam`, `stolen-key` or `other`. The list is always complete, so removing an entry withdraws it. `exp` is at most 90 days after `iat`. A list holds at most 5,000 entries, with no repeats and none about its author.
 
 A gate follows lists only from operators its owner chose. It must check the signature against the identifier it was configured with, refuse expired lists, and refuse a list older than one it has already accepted. The owner sets how many operators must agree, and can exempt any agent. If a list cannot be loaded, the gate keeps using the last good copy until that expires.
+
+## Reports (optional)
+
+An agent can tell a gate that another agent misbehaved, with `POST /api/acpar/report`. The body is a signed statement of type `report` with the five usual fields, plus `about` (the other agent's identifier) and `reason` (the same words as in shared warnings). Nothing else is allowed in it.
+
+A gate accepts reports only from identifiers its owner chose, and each `nonce` once. A single report must not shut an agent out, unless its owner chose the sender as a guard. A hold that rests on reports must end by itself and must never apply to a mandate issuer. A refused report has a `code`: `not-a-reporter`, `reporter-on-hold`, `invalid-report`, `too-many` or `already-used`. An accepted one has an `outcome`: `on-hold`, `already-on-hold`, `noted`, `protected` or `limit-reached`. The last three stop nobody.
+
+## Badges (optional)
+
+A badge is a signed statement by a guard that it is watching an agent, with exactly these fields: `type` (`badge`), `did` (the guard), `about` (the agent), `iat` and `exp`, at most 48 hours apart. It is sent as canonical JSON in unpadded base64url in the `X-ACPAR-Badge` header.
+
+A gate that asks for badges must refuse the request unless the badge has a valid signature, was signed by a guard the gate's owner chose, names the agent that signed the request, is not dated more than 30 seconds ahead, and has not expired. A badge must never replace the gate's other rules.
 
 ## Model fingerprints
 

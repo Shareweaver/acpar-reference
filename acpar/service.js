@@ -11,6 +11,7 @@ import {
   canonicalize,
   checkRequest,
   checkStatement,
+  decodeProof,
   inclusionProof,
   isDid,
   leafHash,
@@ -18,6 +19,7 @@ import {
   rootFromPeaks,
   signPayload,
 } from './core.js';
+import { checkBadge } from './badge.js';
 import { checkMandate } from './mandates.js';
 import { warningMessage } from './warnings.js';
 import { checkWebBotAuth, webBotResolver } from './webbotauth.js';
@@ -67,8 +69,10 @@ const block = (reason) => ({ status: 403, body: { ok: false, decision: 'BLOCK', 
  * lookupPeer:  optional async (did) => status, for a federated registry
  * warningsAbout: optional, from followWarnings()
  * resolveWebBot: optional, from webBotResolver()
+ * heldLocally: optional (id) => why this gate's owner or its immune response has shut `id` out, or null
  * mandates:    optional {issuers, isCancelled}. Every request then needs a mandate that one of
  *              `issuers` signed, and that mandate replaces registration. See mandates.js.
+ * badgeIssuers: optional guards. Every request then also needs a badge that one of them signed. See badge.js.
  */
 export function createRegistry({
   store,
@@ -78,6 +82,8 @@ export function createRegistry({
   warningsAbout = null,
   resolveWebBot = webBotResolver(),
   mandates = null,
+  heldLocally = () => null,
+  badgeIssuers = [],
 }) {
   async function treeHead(last) {
     if (!last || !logKey) return null;
@@ -136,20 +142,33 @@ export function createRegistry({
   }
 
   /** Runs one check. `check` receives the rule that decides whether a signer may pass. */
-  async function decide(check, mandate) {
+  async function decide(check, mandate, badge) {
     let found = { source: 'web-bot-auth', agent: null };
+    let suspect = null;
+    const refuseIfHeld = (id) => {
+      const why = heldLocally(id);
+      if (why) throw new AcparError(why);
+    };
     const refuseIfWarned = async (id) => {
+      // The owner chose the mandate issuers. Other operators cannot overrule that.
+      if (mandates?.issuers.includes(id)) return;
       const warnings = await warningsAbout?.(id);
       if (warnings) throw new AcparError(warningMessage(warnings));
     };
-    const permit = async (id, payload) => {
+    const allowed = async (id, payload) => {
+      refuseIfHeld(id);
       if (mandates) {
         if (!payload) throw new AcparError('This server needs a signed mandate, which Web Bot Auth cannot carry.');
-        const links = await checkMandate(mandate, payload, mandates);
+        const links = await checkMandate(mandate, payload, mandates).catch((err) => {
+          // Whoever passed the mandate on answers for it too, or an agent could hide behind new keys.
+          if (err.outsideMandate) suspect = decodeProof(mandate).map((m) => m.payload.to);
+          throw err;
+        });
         // The agent needs no registration, but nobody in the chain may be revoked.
         for (const did of new Set([...links.map((l) => l.did), id])) {
           const seen = await statusOf(did);
           if (!['active', 'unregistered'].includes(seen.status)) throw new AcparError(`${did} is ${seen.status}.`);
+          refuseIfHeld(did);
           await refuseIfWarned(did);
           if (did === id) found = { ...seen, source: 'mandate' };
         }
@@ -161,18 +180,27 @@ export function createRegistry({
       await refuseIfWarned(id);
       return true;
     };
+    const permit = async (id, payload) => {
+      if (!(await allowed(id, payload))) return false;
+      if (badgeIssuers.length) {
+        const guard = await checkBadge(badge, id, { issuers: badgeIssuers });
+        refuseIfHeld(guard); // Shutting out a guard also ends its badges.
+      }
+      return true;
+    };
     try {
       const signer = await check({ permit, claimNonce: store.claimNonce });
       return ok({ decision: 'ALLOW', ...signer, source: found.source, agent: found.agent });
     } catch (err) {
-      if (err instanceof AcparError) return block(err.message);
+      // `suspect` is set only when the agent's own signature shows it asked for more than it may do.
+      if (err instanceof AcparError) return { ...block(err.message), suspect };
       throw err;
     }
   }
 
   /** Decides on one request. `expected` comes from the gate, never from the agent. */
-  const authorize = (proof, expected, mandate) =>
-    decide(async (rules) => ({ did: (await checkRequest(proof, expected, rules)).did }), mandate);
+  const authorize = (proof, expected, mandate, badge) =>
+    decide(async (rules) => ({ did: (await checkRequest(proof, expected, rules)).did }), mandate, badge);
 
   /** The same for a request signed with Web Bot Auth. */
   const authorizeWebBot = (headers, expected) =>
@@ -201,7 +229,7 @@ export function createRegistry({
         method: body.method,
         path: body.path,
         bodySha256: body.bodySha256,
-      }, body.mandate);
+      }, body.mandate, body.badge);
     }
     if (method === 'GET' && path === 'resolve') {
       const did = q.get('did') || '';

@@ -13,6 +13,14 @@ cd sentry-node && docker compose up --build   # or Docker
 | `PUBLIC_URL` | `http://127.0.0.1:8788` | the address agents use, such as `https://ai.example.com`. Agents sign for this exact address |
 | `HOST`, `PORT` | `127.0.0.1`, `8788` | where to listen |
 | `DATA_DIR` | `./data` | ledger, log key and registration token |
+| `SECURITY_LEVEL` | none | `1` turns on every protection for a home server. See [SECURITY_LEVELS.md](../SECURITY_LEVELS.md) |
+| `ALLOW_DIDS` | none | agents you permit without registering them, separated by commas |
+| `ALLOW_PATHS` | all; model paths at level 1 | the only paths agents may use, separated by commas |
+| `MAX_PER_MINUTE` | no limit; `120` at level 1 | signed requests one agent may make per minute |
+| `GUARDS` | none | your own watcher agents. One report from a guard holds an agent for 24 hours |
+| `REPORTERS` | none | agents whose reports about other agents count together |
+| `REPORTS_NEEDED` | more than half | how many reporters must agree, never fewer than 2 |
+| `BADGE_ISSUERS` | none | guards whose [badges](../SECURITY_LEVELS.md#badges) you believe. Every request then also needs one |
 | `UPSTREAM_REGISTRY_URL` | none | also accept every agent that registry lists as active |
 | `ALLOW_WEB_BOTS` | none | agents that sign with Web Bot Auth, by the address that publishes their keys, such as `https://chatgpt.com`, separated by commas |
 | `WARNING_FEEDS` | none | operators whose warnings you follow: `did:acpar:...=https://...`, separated by commas |
@@ -27,6 +35,13 @@ cd sentry-node && docker compose up --build   # or Docker
 **Think before setting `UPSTREAM_REGISTRY_URL`.** Anyone can join a public registry, so this lets in any agent with a valid key.
 
 **Registering an agent** needs the token in `DATA_DIR/registration-token`. With Docker: `docker compose exec sentry cat /data/registration-token`.
+
+**Shutting out an agent** works at once, with or without a security level, and cuts any answer in progress. Use `--about all` to stop every agent. With Docker: `docker compose exec sentry node acpar/cli.js block --data /data --about all`.
+
+```bash
+node acpar/cli.js block --data data --about did:acpar:...
+node acpar/cli.js release --data data --about did:acpar:...
+```
 
 **Shared warnings** let operators tell each other about bad agents without a central list. To publish your own, make an operator key and host the resulting file anywhere:
 

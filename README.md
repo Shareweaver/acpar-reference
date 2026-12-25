@@ -110,6 +110,10 @@ Two optional features of the self-hosted gate, modeled on [NIST's design tenets 
 
 [sentry-node/README.md](sentry-node/README.md#mandates) shows how to turn them on.
 
+## Security levels and an immune response
+
+`SECURITY_LEVEL=1` turns on every protection for a home server with private information: agents that keep breaking the rules are shut out, agents you chose can report others, and one command stops everything. [SECURITY_LEVELS.md](SECURITY_LEVELS.md) explains this, and why levels 2 to 5 are only a plan.
+
 ## Don't trust us
 
 - **Run the tests:** `npm test`. They try forged, altered, copied and redirected proofs, and a rewritten log.

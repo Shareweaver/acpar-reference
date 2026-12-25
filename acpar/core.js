@@ -162,7 +162,7 @@ function randomNonce() {
   return bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
-/** Signs a registry statement: type is "register" or "revoke". */
+/** Signs a statement to a registry or gate: type is "register", "revoke" or "report". */
 export function signStatement(key, type, audience, fields = {}) {
   return signPayload(key, { ...fields, type, did: key.did, aud: audience, iat: nowSeconds(), nonce: randomNonce() });
 }

@@ -1,0 +1,6 @@
+# A locked room: the AI server cannot reach the internet, so it cannot send your information out.
+# Download your models first, without this file. NOT TESTED YET on a real machine.
+# It does nothing with compose.mac.yml, where the AI server runs outside Docker.
+networks:
+  back:
+    internal: true

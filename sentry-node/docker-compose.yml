@@ -11,6 +11,15 @@ services:
       - PUBLIC_URL=${PUBLIC_URL:-}
       # The AI server to protect, e.g. http://host.docker.internal:11434 for Ollama.
       - PROTECT_URL=${PROTECT_URL:-}
+      # 1 turns on every protection for a home server. See SECURITY_LEVELS.md.
+      - SECURITY_LEVEL=${SECURITY_LEVEL:-}
+      - ALLOW_DIDS=${ALLOW_DIDS:-}
+      - ALLOW_PATHS=${ALLOW_PATHS:-}
+      - MAX_PER_MINUTE=${MAX_PER_MINUTE:-}
+      - GUARDS=${GUARDS:-}
+      - REPORTERS=${REPORTERS:-}
+      - REPORTS_NEEDED=${REPORTS_NEEDED:-}
+      - BADGE_ISSUERS=${BADGE_ISSUERS:-}
       # Leave empty and the node makes no outbound registry lookups.
       - UPSTREAM_REGISTRY_URL=${UPSTREAM_REGISTRY_URL:-}
       # Operators whose warnings you follow. See README.md.

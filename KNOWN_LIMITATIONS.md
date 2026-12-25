@@ -9,7 +9,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **It does not encrypt.** Use HTTPS. Without it, others can read your traffic.
 - **It does not enforce `scope`.** Your server has to decide what each agent may do.
 - **It cannot recover or replace a lost key.** If a key is stolen, revoke it and tell servers that use allow lists, because they do not check a registry.
-- **It does not limit traffic.** A gate reads a whole request before checking it. Put a normal reverse proxy in front if strangers can reach it.
+- **It does not limit strangers' traffic.** `MAX_PER_MINUTE` limits agents you let in, but a gate reads a whole request before checking it. Put a normal reverse proxy in front if strangers can reach it.
 
 ## Weak points
 
@@ -20,7 +20,11 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **Agents with a fast clock wait.** A gate using in-memory replay protection holds a request dated ahead for up to 30 seconds. Keep clocks synchronized.
 - **Replay memory covers one process.** If you run several copies of a gate, give them shared storage: `claimNonce` in JavaScript, or `SqliteNonces` or your own `claim_nonce` in Python. The self-hosted node must run as a single process.
 - **Shared warnings are opinions.** An operator can be wrong or malicious, and an agent can make a new key to escape a warning. Follow people you trust, require several to agree, and use an allow list for anything sensitive.
-- **A gate cannot tell when a warning file is being held back.** If a feed stops loading, the last good copy is used until it expires. After a restart, warnings from a feed that is down are missing.
+- **A gate cannot tell when a warning file is being held back.** If a feed stops loading, the last good copy is used until it expires. After a restart, warnings from a feed that is down are missing, and an older list that has not expired would be accepted.
+- **Holds, limits and reports work only in the self-hosted gate.** See [SECURITY_LEVELS.md](SECURITY_LEVELS.md) for what level 1 does not do. Levels 2 to 5 are not built.
+- **A guard or reporter can be fooled.** Its holds end after 24 hours and are capped at 3 an hour, and you can release or trust an agent at any time.
+- **A badge is a promise, not proof.** It shows that a guard you chose signed it, not that the guard works or that the agent is honest.
+- **Without `SECURITY_LEVEL=1`,** a self-hosted gate shows strangers its list of registered agents, and opens every path of the AI server unless you set `ALLOW_PATHS`.
 - **Web Bot Auth is an unfinished standard.** We follow draft 01 and test against Cloudflare's library. We have not tested with a live agent from any AI company.
 - **Some Web Bot Auth agents will be refused.** This gate does not accept a request that can change something or run a model unless the whole request is signed. The draft lets agents sign less.
 - **Listing a Web Bot Auth address trusts everyone it lists.** It lets in every agent and customer of that company that signs with those keys, not one person. Shared warnings do not apply to these agents.

@@ -90,7 +90,9 @@ export async function checkMandate(header, request, { issuers, isCancelled, now 
   const links = await checkChain(chain, { audience: request.aud, now });
   if (!issuers.includes(links[0].did)) fail('This mandate was not issued by anyone this server trusts.');
   if (links.at(-1).to !== request.did) fail('This mandate was given to a different agent.');
-  if (!links.at(-1).paths.includes(request.path.split('?')[0])) fail('The mandate does not cover this path.');
+  if (!links.at(-1).paths.includes(request.path.split('?')[0])) {
+    throw Object.assign(new AcparError('The mandate does not cover this path.'), { outsideMandate: true });
+  }
   for (const signed of chain) {
     if (await isCancelled?.(await mandateId(signed))) fail('This mandate was cancelled.');
   }

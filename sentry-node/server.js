@@ -6,6 +6,8 @@
  *
  *   PORT, HOST              where to listen (default 127.0.0.1:8788)
  *   DATA_DIR                ledger, log key and registration token (default ./data)
+ *   SECURITY_LEVEL          1 turns on the full set of protections for a home server with private information,
+ *                           and refuses to start with settings that would undo them. See SECURITY_LEVELS.md
  *   PUBLIC_URL              the address agents use, e.g. https://ai.example.com
  *   PROTECT_URL             forward permitted requests here, e.g. http://127.0.0.1:11434 for Ollama
  *   ALLOW_DIDS              agents you permit without registering them, separated by commas
@@ -23,6 +25,11 @@
  *   BITCOIN_STAMP_HOURS     how often to timestamp that record in Bitcoin, e.g. 24 (default: never).
  *                           Sends one 32-byte hash to a public OpenTimestamps server, nothing else
  *   OTS_CALENDARS           use these OpenTimestamps servers instead, separated by commas
+ *   MAX_PER_MINUTE          signed requests one agent may make per minute (default: no limit; 120 at level 1)
+ *   GUARDS                  your own watcher agents. One report from a guard puts an agent on hold for 24 hours
+ *   REPORTERS               agents whose signed reports count together, separated by commas
+ *   REPORTS_NEEDED          how many reporters must agree (default: more than half, never fewer than 2)
+ *   BADGE_ISSUERS           guards whose badges you believe, separated by commas. Every request then also needs one
  *   MAX_BODY_MB             largest request body (default 10)
  */
 
@@ -30,7 +37,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, sha256Hex } from '../acpar/core.js';
+import { BADGE_HEADER } from '../acpar/badge.js';
+import { AcparError, decodeProof, generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, sha256Hex } from '../acpar/core.js';
 import { forward, readBody } from '../acpar/forward.js';
 import { registryStatus } from '../acpar/gate.js';
 import { MANDATE_HEADER } from '../acpar/mandates.js';
@@ -38,6 +46,7 @@ import { createRegistry } from '../acpar/service.js';
 import { followWarnings } from '../acpar/warnings.js';
 import { hasWebBotAuth, webBotResolver } from '../acpar/webbotauth.js';
 import { openEvidence } from './evidence.js';
+import { openImmune } from './immune.js';
 import { fileStore } from './store.js';
 
 const PORT = Number(process.env.PORT || 8788);
@@ -49,7 +58,21 @@ const UPSTREAM = (process.env.UPSTREAM_REGISTRY_URL || '').replace(/\/+$/, '');
 const MAX_BODY = Number(process.env.MAX_BODY_MB || 10) * 1024 * 1024;
 const list = (name) => (process.env[name] || '').split(',').map((s) => s.trim()).filter(Boolean);
 const allowDids = list('ALLOW_DIDS');
-const allowPaths = list('ALLOW_PATHS');
+const LEVEL = process.env.SECURITY_LEVEL || '';
+if (!['', '1'].includes(LEVEL)) throw new Error('Only SECURITY_LEVEL=1 is built. See SECURITY_LEVELS.md.');
+const level1 = LEVEL === '1';
+// Agents can use models. They cannot download, delete or replace them.
+const MODEL_PATHS = [
+  '/', '/api/chat', '/api/generate', '/api/embed', '/api/embeddings', '/api/tags', '/api/show', '/api/ps', '/api/version',
+  '/v1/chat/completions', '/v1/completions', '/v1/responses', '/v1/embeddings', '/v1/models', '/v1/messages',
+];
+const allowPaths = list('ALLOW_PATHS').length || !level1 ? list('ALLOW_PATHS') : MODEL_PATHS;
+const keepEvidence = process.env.EVIDENCE === '1' || level1;
+const guards = list('GUARDS');
+const reporters = list('REPORTERS');
+const badgeIssuers = list('BADGE_ISSUERS');
+const badReporter = [...guards, ...reporters, ...badgeIssuers].find((did) => !isDid(did));
+if (badReporter) throw new Error(`GUARDS, REPORTERS or BADGE_ISSUERS has an invalid identifier: ${badReporter}`);
 const badDid = allowDids.find((did) => !isDid(did));
 if (badDid) throw new Error(`ALLOW_DIDS has an invalid identifier: ${badDid}`);
 const issuers = list('MANDATE_ISSUERS');
@@ -60,12 +83,26 @@ if (issuers.length && (allowDids.length || list('ALLOW_WEB_BOTS').length)) {
 }
 const stampHours = Number(process.env.BITCOIN_STAMP_HOURS || 0);
 if (!(stampHours >= 0)) throw new Error('BITCOIN_STAMP_HOURS must be a number of hours.');
-if (stampHours && process.env.EVIDENCE !== '1') throw new Error('BITCOIN_STAMP_HOURS needs EVIDENCE=1.');
+if (stampHours && !keepEvidence) throw new Error('BITCOIN_STAMP_HOURS needs EVIDENCE=1.');
 const feeds = list('WARNING_FEEDS').map((item) => {
   const at = item.indexOf('=');
   return { did: item.slice(0, at), url: new URL(item.slice(at + 1)).href };
 });
 const audiences = PUBLIC_URL ? [PUBLIC_URL] : [`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`];
+
+if (level1) {
+  const refuse = (why) => {
+    throw new Error(`SECURITY_LEVEL=1 will not start: ${why}`);
+  };
+  if (UPSTREAM) refuse('UPSTREAM_REGISTRY_URL lets in agents you did not choose.');
+  if (list('ALLOW_WEB_BOTS').length) refuse('ALLOW_WEB_BOTS lets in everyone who uses that company, not one agent you chose.');
+  if (process.env.EVIDENCE === '0') refuse('it needs the evidence record. Remove EVIDENCE=0.');
+  if (PUBLIC_URL.startsWith('http:') && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(PUBLIC_URL).hostname)) {
+    refuse('PUBLIC_URL must start with https, or others could read your traffic.');
+  }
+  const agree = process.env.WARNING_THRESHOLD ? Number(process.env.WARNING_THRESHOLD) : Math.floor(feeds.length / 2) + 1;
+  if (feeds.length && !(agree >= 2)) refuse('one outside operator could shut out your own agents. Follow at least 2, and require 2 to agree.');
+}
 
 fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
 
@@ -87,7 +124,7 @@ function isCancelled(id) {
 }
 
 const evidence =
-  process.env.EVIDENCE === '1'
+  keepEvidence
     ? await openEvidence({
         dir: path.join(DATA_DIR, 'evidence'),
         logKey,
@@ -96,8 +133,26 @@ const evidence =
       })
     : null;
 
+const immune = openImmune({
+  file: path.join(DATA_DIR, 'blocks.jsonl'),
+  reporters,
+  guards,
+  reportsNeeded: process.env.REPORTS_NEEDED ? Number(process.env.REPORTS_NEEDED) : undefined,
+  exempt: issuers,
+  maxPerMinute: Number(process.env.MAX_PER_MINUTE || (level1 ? 120 : 0)),
+  strikes: level1,
+  onHold(entry) {
+    console.log(JSON.stringify({ event: 'agent_on_hold', ...entry }));
+    evidence?.add({ type: 'hold', ...entry }).catch((err) => console.error(JSON.stringify({ event: 'error', error: String(err) })));
+  },
+  onAlert: (alert) => console.log(JSON.stringify({ event: 'agent_reported', ...alert })),
+});
+
+const store = await fileStore(path.join(DATA_DIR, 'ledger.jsonl'));
 const registry = createRegistry({
-  store: await fileStore(path.join(DATA_DIR, 'ledger.jsonl')),
+  store,
+  heldLocally: immune.held,
+  badgeIssuers,
   logKey,
   audiences,
   lookupPeer: async (did) => {
@@ -143,32 +198,68 @@ async function proxy(req, res, body) {
   const expected = { audience: audiences.includes(host) ? host : audiences[0], method: req.method, path: req.url };
   const bodySha256 = await sha256Hex(body);
   const request = { type: 'decision', aud: expected.audience, method: req.method, path: req.url, body: bodySha256 };
-  const refuse = async (status, answer) => {
-    await evidence?.addRefusal({ ...request, path: req.url.slice(0, 500), decision: 'BLOCK', reason: answer.reason });
-    return send(res, status, answer);
-  };
-  if (!pathAllowed(req.url)) {
-    return refuse(403, { ok: false, decision: 'BLOCK', reason: 'This path is not open to agents.' });
-  }
   const proof = req.headers[PROOF_HEADER.toLowerCase()];
   const mandate = req.headers[MANDATE_HEADER.toLowerCase()];
+  const badge = req.headers[BADGE_HEADER.toLowerCase()];
+  // `signer` is given only when the agent's signature on this very request was checked.
+  const refuse = async (status, answer, code, signer = null) => {
+    const who = signer ? { signer, ...(proof ? { proof } : {}) } : {};
+    await evidence?.addRefusal({ ...request, path: req.url.slice(0, 500), decision: 'BLOCK', code, reason: answer.reason, ...who });
+    return send(res, status, answer);
+  };
+  const block = (reason) => ({ ok: false, decision: 'BLOCK', reason });
   const headers = { get: (name) => req.headers[name.toLowerCase()] ?? null };
   const result =
     !proof && hasWebBotAuth(headers)
       ? await registry.authorizeWebBot(headers, { ...expected, body })
-      : await registry.authorize(proof, { ...expected, bodySha256 }, mandate);
-  if (result.status !== 200) return refuse(result.status, result.body);
+      : await registry.authorize(proof, { ...expected, bodySha256 }, mandate, badge);
+  const plainPath = req.url.split('?')[0].slice(0, 100);
+  if (result.status !== 200) {
+    result.suspect?.forEach((id) => immune.strike(id, `asked for ${plainPath}`));
+    return refuse(result.status, result.body, result.suspect ? 'outside-mandate' : 'not-permitted', result.suspect?.at(-1));
+  }
   const { did, webBot } = result.body;
+  const signer = did || webBot;
+  const chain = issuers.length ? decodeProof(mandate).map((m) => m.payload) : [];
+  const answerable = chain.length ? [...new Set(chain.map((p) => p.to))] : [signer];
+  if (answerable.filter((id) => !immune.withinLimit(id)).length) {
+    return refuse(429, block('Too many requests this minute.'), 'too-many', signer);
+  }
+  if (!pathAllowed(req.url)) {
+    answerable.forEach((id) => immune.strike(id, `asked for ${plainPath}`));
+    return refuse(403, block('This path is not open to agents.'), 'path-not-open', signer);
+  }
+  // A hold may have been placed while the signature was being checked.
+  const everyone = [...chain.map((p) => p.did), ...answerable];
+  const why = everyone.map(immune.held).find(Boolean);
+  if (why) return refuse(403, block(why), 'on-hold', signer);
+  immune.track(res, everyone);
   // Written before the request goes on. If it cannot be written, the request is refused.
   const number = await evidence?.add({
     ...request,
     decision: 'ALLOW',
-    signer: did || webBot,
+    signer,
     ...(did && proof ? { proof } : { signature: headers.get('signature'), signatureInput: headers.get('signature-input') }),
     ...(issuers.length ? { mandate } : {}),
+    ...(badgeIssuers.length ? { badge } : {}),
   });
+  if (res.destroyed) return evidence?.add({ type: 'result', for: number, status: 0, body: null, complete: false });
   const outcome = await forward({ origin: PROTECT_URL, req, body, res, extra: did ? { 'X-ACPAR-DID': did } : { 'X-ACPAR-Web-Bot': webBot } });
   await evidence?.add({ type: 'result', for: number, ...outcome });
+}
+
+async function report(res, json) {
+  try {
+    const outcome = await immune.report(json, {
+      audiences,
+      claimNonce: store.claimNonce,
+      onReport: async (entry) => evidence?.add({ type: 'report', ...entry }),
+    });
+    return send(res, 200, { ok: true, outcome });
+  } catch (err) {
+    if (err instanceof AcparError) return send(res, 403, { ok: false, code: err.code || 'invalid-report', error: err.message });
+    throw err;
+  }
 }
 
 async function handle(req, res) {
@@ -181,6 +272,10 @@ async function handle(req, res) {
     return send(res, 200, { ok: true, service: 'acpar-sentry-node', upstreamRegistry: UPSTREAM || null, protecting: Boolean(PROTECT_URL) });
   }
   if (url.pathname.startsWith('/api/acpar/')) {
+    // At level 1 the list of your agents is private. Revoking and reporting need no token, because they are signed.
+    if (level1 && !['register', 'revoke', 'report'].includes(url.pathname.slice('/api/acpar/'.length)) && !hasToken(req)) {
+      return send(res, 401, { ok: false, error: 'This needs the token stored in DATA_DIR/registration-token.' });
+    }
     if (url.pathname === '/api/acpar/register' && !hasToken(req)) {
       return send(res, 401, { ok: false, error: 'Registration needs the token stored in DATA_DIR/registration-token.' });
     }
@@ -193,7 +288,9 @@ async function handle(req, res) {
       }
       if (!json || typeof json !== 'object') return send(res, 400, { ok: false, error: 'Send a JSON body.' });
     }
+    if (req.method === 'POST' && url.pathname === '/api/acpar/report') return report(res, json);
     const result = await registry.handle(req.method, url, json);
+    if (url.pathname === '/api/acpar/revoke' && result.status === 200) immune.cut(result.body.did);
     return send(res, result.status, result.body);
   }
   if (PROTECT_URL) return proxy(req, res, body);
@@ -219,6 +316,10 @@ http
         warningFeeds: feeds.length,
         mandatesRequired: issuers.length > 0,
         evidence: Boolean(evidence),
+        securityLevel: LEVEL || null,
+        badgeRequired: badgeIssuers.length > 0,
+        guards: guards.length,
+        reporters: reporters.length,
         bitcoinStampHours: stampHours || null,
         logKey: logKey.publicKey,
         registrationTokenFile: path.join(DATA_DIR, 'registration-token'),

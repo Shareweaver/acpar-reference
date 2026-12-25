@@ -5,11 +5,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { auditLog, canonicalize, generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
+import { auditLog, canonicalize, generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
+import { BADGE_HEADER, encodeBadge, signBadge } from './badge.js';
 import { startConnector } from './connect.js';
 import { checkEvidence, checkSharedEntry, shareEntry } from './evidence.js';
 import { encodeMandate, MANDATE_HEADER, mandateId, signMandate } from './mandates.js';
 import { DIRECTORY_PATH, keyDirectory, signWebBotAuth, webBotOrigin } from './webbotauth.js';
+import { EVERYONE, holdIsActive, ownerDecides, readHolds } from '../sentry-node/immune.js';
 import { checkWarnings, REASONS, signWarnings } from './warnings.js';
 import { checkWitness, signWitness } from './witness.js';
 
@@ -25,6 +27,9 @@ const HELP = `Usage: node acpar/cli.js <command>
                                                   let ordinary apps on this computer use a protected server
                                                   add --web-bot-auth https://your-website to either, to sign that way
                                                   add --mandate mandate.json to either, to send a mandate
+                                                  add --badge badge.json to either, to show a badge
+  badge    --key guard-key.json --about DID --out badge.json [--hours 24]
+                                                  vouch that this guard is watching an agent, for up to 48 hours
   mandate  --key my-key.json --to DID --url https://ai.example.com --paths /api/chat,/api/tags
            --purpose "Weekly report" --out mandate.json [--hours 24] [--delegate 0] [--parent mandate.json]
                                                   sign what an agent may do, where and until when
@@ -34,6 +39,12 @@ const HELP = `Usage: node acpar/cli.js <command>
   evidence --check entry.json --log-key HEX       check an entry someone gave you
   directory --key agent-key.json                  print the public key list to publish on your website, for Web Bot Auth
   revoke   --key agent-key.json --registry URL    permanent, and only the key holder can do it
+  block    --data data --about DID                shut one agent out of your own gate at once. "--about all" stops everyone
+  release  --data data --about DID                let it back in ("all" ends a full stop, and keeps single holds)
+  trust    --data data --about DID                let it in and never hold it automatically again. You still can
+  blocked  --data data                            list who is on hold and why
+  report   --key agent-key.json --url https://ai.example.com --about DID --reason REASON
+                                                  tell a gate that another agent misbehaved
   warn     --key operator-key.json --feed warnings.json --about DID --reason REASON [--days 30]
                                                   add a warning to the file you publish
   unwarn   --key operator-key.json --feed warnings.json --about DID
@@ -49,7 +60,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     witness: { type: 'string', multiple: true },
     ...Object.fromEntries(
-    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days', 'mandate', 'to', 'paths', 'purpose', 'hours', 'delegate', 'parent', 'entry', 'check', 'log-key'].map(
+    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days', 'mandate', 'to', 'paths', 'purpose', 'hours', 'delegate', 'parent', 'entry', 'check', 'log-key', 'badge'].map(
       (n) => [n, { type: 'string' }]
     )
     ),
@@ -67,6 +78,7 @@ function readMandate() {
   if (o.mandate && o['web-bot-auth']) stop('Use either --mandate or --web-bot-auth.');
   return o.mandate && encodeMandate(readJson(o.mandate));
 }
+const readBadge = () => (o.badge ? encodeBadge(readJson(o.badge)) : '');
 const registry = () => new URL(need('registry')).origin;
 
 async function call(url, options) {
@@ -157,6 +169,15 @@ async function runAudit() {
   return head;
 }
 
+function decide(action) {
+  const data = need('data');
+  if (!fs.existsSync(path.join(data, 'log-key.json'))) stop(`${data} is not the DATA_DIR of a gate.`);
+  if (o.about === 'all' && action === 'trust') stop('Trust agents one at a time.');
+  const about = need('about') === 'all' ? EVERYONE : isDid(o.about) ? o.about : webBotOrigin(o.about);
+  ownerDecides(path.join(data, 'blocks.jsonl'), action, about);
+  console.log({ hold: 'Shut out', release: 'Released', trust: 'Trusted' }[action] + `: ${o.about}. A running gate applies this within a second.`);
+}
+
 const commands = {
   async keygen() {
     const file = await generateKeyFile();
@@ -195,9 +216,17 @@ const commands = {
     const origin = new URL(need('url')).origin;
     const key = await readKey();
     const signatureAgent = o['web-bot-auth'] && webBotOrigin(o['web-bot-auth']);
-    const server = await startConnector({ key, origin, port: Number(o.port || 11435), signatureAgent, mandate: readMandate() });
+    const server = await startConnector({ key, origin, port: Number(o.port || 11435), signatureAgent, mandate: readMandate(), readBadge });
     console.log(`Connected to ${origin} as ${key.did}\nPoint your apps at http://127.0.0.1:${server.address().port}`);
     await new Promise(() => {}); // Runs until you press Ctrl+C.
+  },
+
+  async badge() {
+    const signed = await signBadge(await readKey(), { about: need('about'), hours: Number(o.hours || 24) });
+    // Replaced in one step, so a running connection never reads half a file.
+    fs.writeFileSync(`${need('out')}.new`, `${JSON.stringify(signed, null, 2)}\n`);
+    fs.renameSync(`${o.out}.new`, o.out);
+    console.log(`Saved to ${o.out}, valid until ${new Date(signed.payload.exp * 1000).toISOString()}.`);
   },
 
   async mandate() {
@@ -257,6 +286,7 @@ const commands = {
     const signed = o['web-bot-auth']
       ? await signWebBotAuth(await readKey(), { ...request, signatureAgent: o['web-bot-auth'] })
       : { [PROOF_HEADER]: await signRequest(await readKey(), { ...request, mandate }), ...(mandate ? { [MANDATE_HEADER]: mandate } : {}) };
+    if (o.badge) signed[BADGE_HEADER] = readBadge();
     const res = await fetch(o.url, {
       method,
       headers: { ...signed, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -266,6 +296,27 @@ const commands = {
     console.error(`HTTP ${res.status}`);
     process.stdout.write(Buffer.from(await res.arrayBuffer()));
     if (!res.ok) process.exitCode = 1;
+  },
+
+  block: async () => decide('hold'),
+  release: async () => decide('release'),
+  trust: async () => decide('trust'),
+
+  async blocked() {
+    const latest = new Map(readHolds(path.join(need('data'), 'blocks.jsonl')).map((e) => [e.about, e]));
+    const held = [...latest.values()].filter(holdIsActive);
+    if (!held.length) return console.log('Nobody is on hold.');
+    for (const e of held) {
+      const until = e.until === null ? 'until you release it' : `until ${new Date(e.until * 1000).toISOString()}`;
+      console.log(`${e.about === EVERYONE ? 'ALL AGENTS' : e.about}\n  ${until}. Placed by ${e.by}: ${JSON.stringify(e.reason)}`);
+    }
+  },
+
+  async report() {
+    if (!REASONS.includes(need('reason'))) stop(`--reason must be one of: ${REASONS.join(', ')}`);
+    const origin = new URL(need('url')).origin;
+    const statement = await signStatement(await readKey(), 'report', origin, { about: need('about'), reason: o.reason });
+    console.log((await post(`${origin}/api/acpar/report`, statement)).outcome);
   },
 
   warn: () =>
