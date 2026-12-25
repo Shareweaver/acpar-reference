@@ -40,7 +40,7 @@ acpar phone --address https://my-pc.tail1234.ts.net --ask /api/pull,/api/delete
 
 Type the code, sign in, and tap **Turn on notifications**. Then tap **Send me a test**.
 
-If they are blocked on Android, open Chrome's three dots, then **Settings**, **Site settings**, **Notifications**, and allow the page there. The setting called "Pop-ups and redirects" is something else.
+**Use a normal tab.** Private and incognito tabs always block notifications. If they are still blocked on Android, open Chrome's three dots, then **Settings**, **Site settings**, **Notifications**, and allow the page there. The setting called "Pop-ups and redirects" is something else.
 
 **4. Let the guard warn you too (recommended).** Without [ACPAR Guard](guard/README.md) you hear about agents that ask and agents that were shut out. With it you also hear about planted models, changed system files and an AI server left open. See [Get its alerts on your phone](guard/README.md#get-its-alerts-on-your-phone). With the `acpar` command, `GUARDS` goes into the `"gate"` part of `settings.json`.
 

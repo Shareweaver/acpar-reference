@@ -241,7 +241,7 @@ function showPopUps(push) {
   $('pop-ups-text').textContent = on
     ? 'On. This device gets a notification when an agent needs your OK or your server sees a danger.'
     : blocked
-      ? 'Notifications are blocked for this page. ' + (/Android/.test(navigator.userAgent)
+      ? 'Notifications are blocked for this page. A private or incognito tab always blocks them, so use a normal tab. ' + (/Android/.test(navigator.userAgent)
         ? 'In Chrome, tap the three dots at the top, then Settings, Site settings, Notifications. Under Blocked, tap ' + location.hostname + ' and choose Allow. This is not the setting called "Pop-ups and redirects". Then come back here.'
         : 'Allow notifications for ' + location.hostname + ' in the settings of your browser or phone, then come back here.')
       : canAlert
