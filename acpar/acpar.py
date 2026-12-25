@@ -139,6 +139,8 @@ class Gate:
             if not header or len(header) > 8192:
                 raise AcparError("A signed proof is required.")
             signed = json.loads(_unb64(header))
+            if not re.fullmatch(r"[0-9a-f]{128}", signed["sig"]):
+                raise AcparError("Signature is not valid for this identifier.")
             p, sig = signed["payload"], bytes.fromhex(signed["sig"])
             match = _DID.fullmatch(p["did"])
             if not match:

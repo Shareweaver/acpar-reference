@@ -1,6 +1,6 @@
 # Security
 
-Please try to break this. It has had no independent audit.
+Please try to break this. It has had no independent audit. The [test vectors](test-vectors/README.md) give you sample keys, signed requests and the right answers to start from.
 
 ## Reporting a problem
 

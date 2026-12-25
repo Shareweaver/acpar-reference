@@ -1,6 +1,6 @@
 # ACPAR v1
 
-ACPAR lets a server owner ask an outside AI agent to prove which agent it is. This document has everything needed to write a compatible version. "Must" marks a requirement.
+ACPAR lets a server owner ask an outside AI agent to prove which agent it is. This document has everything needed to write a compatible version. "Must" marks a requirement. To check your version, run it against the [test vectors](test-vectors/README.md).
 
 ## Identifiers
 

@@ -1,0 +1,509 @@
+{
+  "format": "acpar-test-vectors-v1",
+  "warning": "These secret keys are public. Never use them for anything real.",
+  "keys": {
+    "agent": {
+      "seed": "1c84625729d2dbd3de4c7194cb4c8e3fe1edda87c9c0b0e5cec193a6b1e5cf87",
+      "publicKey": "edb5ab5ffa5746f31a35093baf8c76c694f95787a8fbbdc81ee88f7d43c51a86",
+      "did": "did:acpar:edb5ab5ffa5746f31a35093baf8c76c694f95787a8fbbdc81ee88f7d43c51a86"
+    },
+    "stranger": {
+      "seed": "894768333bdbe5eaaadb5a86c5599aadb1331bcd0226ddae6702fbee010072cc",
+      "publicKey": "796cb46733d33203ea70174b798484caabd029530379284db7d4d5c8b7a86836",
+      "did": "did:acpar:796cb46733d33203ea70174b798484caabd029530379284db7d4d5c8b7a86836"
+    },
+    "owner": {
+      "seed": "61cc54b4c02cd9ae32e6cf91b4597dfc7d223f4a1ca6c18478d6f4a712f48302",
+      "publicKey": "3c6e2d9e44e4e920810f4cb6a3cd496f410ae32a32c2d70be259ff1279ab91ef",
+      "did": "did:acpar:3c6e2d9e44e4e920810f4cb6a3cd496f410ae32a32c2d70be259ff1279ab91ef"
+    },
+    "helper": {
+      "seed": "f231a268cf2ff700ed60b107013b2394ed939af191dd565306d3a6ef952a30c6",
+      "publicKey": "1646b9aa680efe8178ce47cc3816488b6a0b553ea73f842b9f8d81f11c1763c0",
+      "did": "did:acpar:1646b9aa680efe8178ce47cc3816488b6a0b553ea73f842b9f8d81f11c1763c0"
+    }
+  },
+  "gate": {
+    "audience": "https://ai.example.com",
+    "allow": [
+      "did:acpar:edb5ab5ffa5746f31a35093baf8c76c694f95787a8fbbdc81ee88f7d43c51a86"
+    ],
+    "mandateIssuers": [
+      "did:acpar:3c6e2d9e44e4e920810f4cb6a3cd496f410ae32a32c2d70be259ff1279ab91ef"
+    ],
+    "now": 1798156860
+  },
+  "canonicalJson": {
+    "accept": [
+      {
+        "input": {
+          "b": 1,
+          "a": [
+            true,
+            null,
+            -5
+          ]
+        },
+        "output": "{\"a\":[true,null,-5],\"b\":1}",
+        "sha256": "efd9b2803dbe7a675080d83330094f705fb0674a4e73cb64983f3adcfd7c0e28"
+      },
+      {
+        "input": {
+          "a_b": "Grüße",
+          "A": "line\nbreak",
+          "a": "\"\\/"
+        },
+        "output": "{\"A\":\"line\\nbreak\",\"a\":\"\\\"\\\\/\",\"a_b\":\"Grüße\"}",
+        "sha256": "4f411cecbd1f38da49aea09df79126c019a09c507208411f03e2e0cbd3ec997f"
+      },
+      {
+        "input": {
+          "z": "\u0001 ",
+          "n": 9007199254740991
+        },
+        "output": "{\"n\":9007199254740991,\"z\":\"\\u0001 \"}",
+        "sha256": "c72ade2dc0aa37365e8261275f6673ff59f753db2d82c957cc0138091f6b170f"
+      },
+      {
+        "input": {
+          "aa": {},
+          "a-b": [],
+          "a": 0
+        },
+        "output": "{\"a\":0,\"a-b\":[],\"aa\":{}}",
+        "sha256": "b7592c23b65b00f09137610487890c0054d49c2707f8f82c9464257915a466b5"
+      }
+    ],
+    "refuse": [
+      {
+        "json": "{\"a\":1.5}",
+        "why": "Not a whole number."
+      },
+      {
+        "json": "{\"a\":9007199254740992}",
+        "why": "Above 2^53 - 1."
+      },
+      {
+        "json": "{\"a.b\":1}",
+        "why": "A dot is not allowed in a key."
+      },
+      {
+        "json": "{\"a\":\"\\ud800\"}",
+        "why": "Not valid Unicode."
+      }
+    ]
+  },
+  "signing": {
+    "payload": {
+      "type": "request",
+      "did": "did:acpar:edb5ab5ffa5746f31a35093baf8c76c694f95787a8fbbdc81ee88f7d43c51a86",
+      "aud": "https://ai.example.com",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "7b16482e934d3c33fb0ac5c33bbe7813c7defae8b55d34985f9d79fa11918e88",
+      "iat": 1798156800,
+      "nonce": "654e2c87d7820cbeb1b5b550f4316654"
+    },
+    "signedText": "ACPAR-v1\n{\"aud\":\"https://ai.example.com\",\"body\":\"7b16482e934d3c33fb0ac5c33bbe7813c7defae8b55d34985f9d79fa11918e88\",\"did\":\"did:acpar:edb5ab5ffa5746f31a35093baf8c76c694f95787a8fbbdc81ee88f7d43c51a86\",\"iat\":1798156800,\"method\":\"POST\",\"nonce\":\"654e2c87d7820cbeb1b5b550f4316654\",\"path\":\"/api/chat?stream=0\",\"type\":\"request\"}",
+    "signedTextSha256": "d5db59cdcdb0f451aefbc45511ad60c4e51f6f52db2cada363fd47efa491dd01",
+    "sig": "5254cff5005fb929506693d200aa4a2e7a6a27d378b4f35eec7f73c833a399455c2d77f785aa120b1ae4fabf06cc84e4891ca0e4597502c02cdcffd0f53e7209",
+    "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI2NTRlMmM4N2Q3ODIwY2JlYjFiNWI1NTBmNDMxNjY1NCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI1MjU0Y2ZmNTAwNWZiOTI5NTA2NjkzZDIwMGFhNGEyZTdhNmEyN2QzNzhiNGYzNWVlYzdmNzNjODMzYTM5OTQ1NWMyZDc3Zjc4NWFhMTIwYjFhZTRmYWJmMDZjYzg0ZTQ4OTFjYTBlNDU5NzUwMmMwMmNkY2ZmZDBmNTNlNzIwOSJ9"
+  },
+  "requests": [
+    {
+      "name": "valid POST",
+      "accept": true,
+      "why": "Everything matches.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI2NTRlMmM4N2Q3ODIwY2JlYjFiNWI1NTBmNDMxNjY1NCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI1MjU0Y2ZmNTAwNWZiOTI5NTA2NjkzZDIwMGFhNGEyZTdhNmEyN2QzNzhiNGYzNWVlYzdmNzNjODMzYTM5OTQ1NWMyZDc3Zjc4NWFhMTIwYjFhZTRmYWJmMDZjYzg0ZTQ4OTFjYTBlNDU5NzUwMmMwMmNkY2ZmZDBmNTNlNzIwOSJ9"
+    },
+    {
+      "name": "same proof again",
+      "accept": false,
+      "why": "This did and nonce were accepted in the case before.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI2NTRlMmM4N2Q3ODIwY2JlYjFiNWI1NTBmNDMxNjY1NCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI1MjU0Y2ZmNTAwNWZiOTI5NTA2NjkzZDIwMGFhNGEyZTdhNmEyN2QzNzhiNGYzNWVlYzdmNzNjODMzYTM5OTQ1NWMyZDc3Zjc4NWFhMTIwYjFhZTRmYWJmMDZjYzg0ZTQ4OTFjYTBlNDU5NzUwMmMwMmNkY2ZmZDBmNTNlNzIwOSJ9"
+    },
+    {
+      "name": "valid GET with an empty body",
+      "accept": true,
+      "why": "`body` is the hash of zero bytes.",
+      "method": "GET",
+      "path": "/api/tags",
+      "body": "",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJHRVQiLCJub25jZSI6ImU4ODlkMzBiODU0MjFlOGNjODMwZDE1ZjNiNTAwOGMxIiwicGF0aCI6Ii9hcGkvdGFncyIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6IjA2YTZjN2M4ZDY1M2E4MWFjNThiYWUyNjRjNDk4MDI3YWMzZTYyYjU0MDc0MTk4ODRiYTEzODQ2ZWEzOWM2NmI0NzQ4OTE0NzVmZGY2Mzk1YjNhMzRmNmNlNDE2NDU1ZDhhZDMwYmVlOGU5OTk4NGQxZDM0OWE1YzQyMGM4NjBmIn0"
+    },
+    {
+      "name": "exactly 120 seconds old",
+      "accept": true,
+      "why": "120 seconds is the limit.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2NzQwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI4MDExMjUxMzZkMzJhNjI4N2NlNDJiMjYzMGYwNmQ1MyIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiIzYzllNjljZDA3Yjk3MjI4NDQ1NDlmZmUxMWU4YjZlMzYxOThiZDBhMTYwYzI2MGI0ZGM2YWI2NDE2NGYwY2QyZTU0YmFhZTEzZTNkY2U1OTgwNTkxZTgxMzM0ZGM0MzMxYzdmMGQ4MDljODNhODg4NTYyMjc1NTU3ZjViODQwMCJ9"
+    },
+    {
+      "name": "121 seconds old",
+      "accept": false,
+      "why": "Too old.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2NzM5LCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiJmNTQyOWRlYmFiNTU5YWIzM2JkMzA4ODI0YTRhYzc0OCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiJkY2Q2NWRmN2YwMjA3MWZmMWM0NmUyZmRjMWQzMjVhNDQzZDZjMmM0N2FhNzEzNTBhZTI2ZjljOGU4MmRmNzIzOTk4NzE4M2UyNmI5ZWQxNGYxOThmYTQzNjAyMzhhZDNkMDJiYWMzYjdjMjI3Y2I0Zjc3ZGZlYTk0NWQ3NTUwOSJ9"
+    },
+    {
+      "name": "31 seconds ahead",
+      "accept": false,
+      "why": "Dated too far ahead.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODkxLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI4NDIyNzYzM2RkZDA5NWNhNjJiY2VlM2I0ZWNiZTY5NSIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI5ZTY2MGY1OGNkMTc2ODJmM2Y5ZjIyZjAzODNlMmFjNjExYWQzYzljZTU3NmYxNTQ1MTQ5ZmVjZDU2ZjQ2ZDBiM2VmMDQ5ZWVmMTJhMWYyZTJkMWE4ZDNjMGZkN2I3MWJkYmE2N2NkNWEzZmQ0NjE4NTVhZjlkOTg0OGE0OWMwYSJ9"
+    },
+    {
+      "name": "different path",
+      "accept": false,
+      "why": "Signed for /api/chat, used for /api/delete.",
+      "method": "POST",
+      "path": "/api/delete",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiIxYTQ4Y2M3N2Y0MmJhMGE3NzcwYmIxZTkzZjg4ZDNjZCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiJhODMwZDQ5MjE5ZTM0MDY1MzBiNzdhZjBhYTMzZjZkMDMxODJhYTExMGY2NzEzMGViZWVlMmY4ZDNkOTBiNzlkNWQxYTQ5OGEzZmFkMDlmYjBkMzZlNTk4ZjE5YmE0MTgxZDc0ZDVmNjliYWU2MmQxNTQ5MDFiMmYzYTZlZGQwMSJ9"
+    },
+    {
+      "name": "different query",
+      "accept": false,
+      "why": "The query is part of the path.",
+      "method": "POST",
+      "path": "/api/chat?stream=1",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI1OTY3MmZmM2M4ZDkwNjUzMTdjZGE1NDM3NTJiNWFjMiIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiIxNDc4NzNiNGJkNTY2NzBhNmQ2M2RkM2IyMzMxNzgyOThkNTY4NGZlNWY1ZTY2YzgzMzViMzEwMmE3NjFlYTEwOTM4MmE2ZTM4NmVmMTRkNWFjZGY4N2FiNjAwOGI3OTQwYjAwNTFlYWRiNzdhYTQ2ZjgyNWMxYTZmZjMzNmUwNSJ9"
+    },
+    {
+      "name": "different method",
+      "accept": false,
+      "why": "Signed for POST, used for DELETE.",
+      "method": "DELETE",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiJiZjlhNWFmODg0YWIxZDUxNzc1M2E5NTAwYTI1YTlkNyIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiIxYjY1Y2UxMmY1NjgzMGIyNjRiMTdhMTc2OGZkMDM4ZGU1NzRhYmFkZjA2NGIwZjhhNmRhNjFhY2RkZTIxNDQzNzYwYTNiYzAwZjgxYzk5OTBkMDdkMGViODAzZGI0YzZhYjFlNTUyZjM2ZmI1YmYzOWViNjE3Y2MyZDE1ZTIwZCJ9"
+    },
+    {
+      "name": "changed body",
+      "accept": false,
+      "why": "One character was changed.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.2\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI3ZDM3NDNiMGRmODIzNzExZWUzYjUzMGQ0NWUxNTU0MCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI5ODJjMzk5ZGMwNmNmYTMwYmJhMDI3ZWVmNTUyNWYzZWQ3ZmJlNWFjNjJkMmRhMDQ2NzgxZmQwYmUzYzFkZjVjNzU2MjRjMmNkYjNhMTBmOGJmMGM5NGIwNjc1MGJkMzVhOGI5YThjMWEyNGVmMjQ3ZGYyMjQ5MjFjMTVkZDEwZSJ9"
+    },
+    {
+      "name": "signed for another server",
+      "accept": false,
+      "why": "`aud` is a different origin.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vb3RoZXIuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiIzZjNkMjYwNDdjY2MyYjlkNThkN2YzZjZjZmY0NDA5OCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiJmYTNiZTMwZmRkZTBjYWQ3NDA2NGZkNGQxYzUwODgzZGU1YTk5N2NiYmY4ODk2ZjgyMWMwYmQyMzZkZjI4MGQwOTBlNzJkNWIwMTJlOWQyMmUxMzBjMzI3MGJjNjgzNmFiNTgwMTcwOGVhZGEwYjExYjExNjE5NGY2ZWNmZjgwZiJ9"
+    },
+    {
+      "name": "audience with a slash at the end",
+      "accept": false,
+      "why": "An origin has no slash at the end.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20vIiwiYm9keSI6IjdiMTY0ODJlOTM0ZDNjMzNmYjBhYzVjMzNiYmU3ODEzYzdkZWZhZThiNTVkMzQ5ODVmOWQ3OWZhMTE5MThlODgiLCJkaWQiOiJkaWQ6YWNwYXI6ZWRiNWFiNWZmYTU3NDZmMzFhMzUwOTNiYWY4Yzc2YzY5NGY5NTc4N2E4ZmJiZGM4MWVlODhmN2Q0M2M1MWE4NiIsImlhdCI6MTc5ODE1NjgwMCwibWV0aG9kIjoiUE9TVCIsIm5vbmNlIjoiYjQ5ZTQ2YTQ2OThmMmNmNDg0ZGM3YTJjOTAxMTNjNjgiLCJwYXRoIjoiL2FwaS9jaGF0P3N0cmVhbT0wIiwidHlwZSI6InJlcXVlc3QifSwic2lnIjoiMjI5NWE5YjRlOThiZmMwNDU2NGFlMmUwYmFlZmI5ZTRkZDAzYTAyYWZkOGZhZjY5MzU0ZTE0MzdiODI0NTNiZWUxMTBkZGFjODExZTU5ZmZjNzNlNDgxYTIxOTIzYzAzNTk2MWYxNzQ0ZWNiNTg0ZTY5YjExNTcwM2ZmMGUyMGEifQ"
+    },
+    {
+      "name": "agent that is not allowed",
+      "accept": false,
+      "why": "The signature is valid, but the owner did not allow this agent.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3Bhcjo3OTZjYjQ2NzMzZDMzMjAzZWE3MDE3NGI3OTg0ODRjYWFiZDAyOTUzMDM3OTI4NGRiN2Q0ZDVjOGI3YTg2ODM2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI4MzFiZWE3ZTIzODQ0YTQzYTFiMDM5Njk4MjUyNzM1OSIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI1ODg2NjE3ZGQxMzIyNWNmMDdkMmE3YmJkMTMxN2JkMzA4ODJjNzg0NDgxOTUyNzBhNjMyZTA1YmM0ODM2NTZkZjJjM2E0OTk1OWU3MWFjNzk2YmYzN2ZkNDY0MmEzZmIyYjk1YzVlNmIwMjAxMGM2OTUzOTg0MzhjYWNiNDkwNSJ9"
+    },
+    {
+      "name": "allowed name, wrong key",
+      "accept": false,
+      "why": "Names the allowed agent, but another key signed it.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI0MDdmMmE2ZDEwZGM3NjBiNWQwNTY2NTk1ZjE4MDZjNCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiIyMDk4NTBlZGZhZGM3ZWZkZjFjMjAxNWUzN2ZiM2IyYjNmNGM5ZmM3MDA5YmIyZGJiMDM5MGQ2NjNlMzZhZGYwMmY1NDE0MDBhYzNjZDRlNjllYmMxNzc2MDFkMzgyM2U4YjhkZDkwNGYxMzMxYTI2Nzg5MzM2Mzc0YjRiYWUwMSJ9"
+    },
+    {
+      "name": "damaged signature",
+      "accept": false,
+      "why": "One hex digit was changed.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI0YzZlNzFiMTJkYmZjNjExMWFlZTZjMGQ0YWE4MjhiZiIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiIwMzBlN2NkNjJiYzJmODU1M2QwZGE4MTc5ZmUzOWQ0NGYxMTRiOWU0ZDI1M2M1ZDQwMmFiNWJkM2QxZjRmMmEzMWFjMDdhZTdlNzRjYWE3NzI2NWNjNDhjOTQ5NmU0MmE0Njk1NTRlMDkzZDY3NWJmNGU5Yjk2ZTBkMmYzYmEwNiJ9"
+    },
+    {
+      "name": "signature with an oversized S",
+      "accept": false,
+      "why": "RFC 8032 requires S to be below the group order.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI2ZWY4NmRhYzNkM2VmZmZiY2NhMDI4MjRmZWVjZjFiYyIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiJiNzJlMDJlYWU0NDg1ODFmZTlkOGQ5YzJlMWY5OTZmMmFhOTliZmJjNjM2ZGU3YzlmZDFhODk5MTJkNTkwMTM0YzcyODVjOWJkMzAzZGUyMjYwZjk2NDQ0NTY2N2EyZjkyNWE1MTRiNzllOTYzOTc4NGM0YjMwMTlkNTJmODUxZiJ9"
+    },
+    {
+      "name": "signature in uppercase",
+      "accept": false,
+      "why": "`sig` must be lowercase hex.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiJlYzAzMmZjMzc0ODA1ZWFjNDdmMmQyZjFjYmQ4NGM4NiIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiJGNTA4RDdBMUM0NjE0RjA0ODFFNDI4MzIzNEVCNDRGRDIxMzdCQzMyNEQxMDUwRDhFNzg5MDQxNDkyRjQ5QTQ3ODg0NUUyMERFNjk1OTIxRjhDNTQxM0Y3RjRDOTJGQzQ4MERBQzNDRDM2MUUyMzE0OTQzMTgxOUM1NzJGMjkwMyJ9"
+    },
+    {
+      "name": "field added after signing",
+      "accept": false,
+      "why": "The signature covers every field.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiJjYWY2MWZlMWY2ZmZlNDY4ZmFiZGRkZjVmMTFmOTlkNCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJzY29wZSI6ImFkbWluIiwidHlwZSI6InJlcXVlc3QifSwic2lnIjoiOTJmYTQ1ZjA2NTRmZmE2ZWJiYTQwYTg4ZGU2YmY1M2E1ZGI1ZTBhMzJjMTgyN2Y1MWRlZDQ3OThjNzYzYjVmMWExODczODFjZWFiMzZmOTk5YzI2ODg2YzNhOGMyZmNjNDU4NjNmNDZiNTQ5YmJiM2U5YjNhNTMxNWE3NzYzMGEifQ"
+    },
+    {
+      "name": "no ACPAR-v1 label in the signed bytes",
+      "accept": false,
+      "why": "The signature must cover the label and the newline first.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiIwNTA0OTljOWYyZDk3NDA1YWY2OGNhYzI2MWIxNTk5OCIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI3ZTlhNGM2M2U4MWRkMmYwODQ1NWFlNjNkOWIwZGU5MWJjMzYxMGVkNmZjMmU4MzRkOWQ3NjZlMGZmOGQ5NDUzMGViNTVhZmM0Njg0NWM4OTZkNGU4ZWE0YWYwZjQxZjAwZDg4MmNkZGFhMjEyMDIwODVmMGUxMzRhYmNjNGYwZCJ9"
+    },
+    {
+      "name": "wrong type",
+      "accept": false,
+      "why": "A registration cannot be used as a request.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiJhMjkwOTljODQ2ODkxMWM2MTQ4YmYxZDhmZjRhYTZhMSIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVnaXN0ZXIifSwic2lnIjoiYjM5Yzk0MmMyYzU5YzJiMzA1MTI2OTAyYjRmYjhhMWQ0MDIwMDA4NDlkZTFjZjNkYmNiNmI2YTg2NGFlNzIzZGUyMmZlM2NmMTc1MDc2ZTRjNWRhNzM1MDM3OGZhM2JhZmE4NDQyNzBmMDg5MDMwM2I2MTM1Y2E4MmIxYjRjMGMifQ"
+    },
+    {
+      "name": "no nonce",
+      "accept": false,
+      "why": "`nonce` is required.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwicGF0aCI6Ii9hcGkvY2hhdD9zdHJlYW09MCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6ImYwMjJiNmU2NGYwYzIyMjk3NTc2NGQ4M2MxMjg4M2ViN2IzZGY0MmJjMWIxNGJkZmYzN2RjZjliMmY0MDFmNDY1YzdhNTA4NGExNmY2NWFmNWFmZTdhM2JjZDJlYzY1NjI4MWNjY2IxNzY5Njc1ZDFmOGM2ZjIzZjEzODlmMzA4In0"
+    },
+    {
+      "name": "nonce in uppercase",
+      "accept": false,
+      "why": "`nonce` must be lowercase hex.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiJBQkNERUYwMTIzNDU2Nzg5QUJDREVGMDEyMzQ1Njc4OSIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiIxNjQwNDA2MjFiNWRmYjViODM0Mjg4YmIxOWE1YzdlNzFhMjM4ZDFmYzE2NTJkNDE5MGE2YmUzZDM3NjE0NjRiNTU2OGZlMDE4NDg5YzMyNGEzZDg5YzkwM2I1YmZmMzJmZGRiZGZjNDI3Y2M2OTgxNDhjNzc2NmExOGM2ODEwYiJ9"
+    },
+    {
+      "name": "time as text",
+      "accept": false,
+      "why": "`iat` must be a whole number.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoiMTc5ODE1NjgwMCIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6IjkwMDNjZjYwNmY2ZTVlODQ0ZjgxZDBkNzM3OTliNGM0IiwicGF0aCI6Ii9hcGkvY2hhdD9zdHJlYW09MCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6IjdkMTEzZTA0MTAzMDkwNDllNWJiNDJjMTM2NGIyNmM3NTNmNzZmM2FlNWJlZDczODY0ZjY5OThjMDVmODRiMDM4MDY3ODUwNTliYTAyYjI4MWY1ZjUwN2U5N2VhZGQzNTFkZDQ2NDE3MTFjY2U1MGQ3YzUwMWY5MGE4MzZlOTBjIn0"
+    },
+    {
+      "name": "identifier in uppercase",
+      "accept": false,
+      "why": "Identifiers are lowercase.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjpFREI1QUI1RkZBNTc0NkYzMUEzNTA5M0JBRjhDNzZDNjk0Rjk1Nzg3QThGQkJEQzgxRUU4OEY3RDQzQzUxQTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiI5OTc1NmY1Y2E2ZmZkYmQ0Y2YzYmE0YjlkMDNjZjI5YiIsInBhdGgiOiIvYXBpL2NoYXQ_c3RyZWFtPTAiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiIwMjk3OGYxOWMxNzI2ZjE1ZDY5MzhiY2Q3YTgxODdiZDAyYWI2NTk2Y2Y3ZDgxNjZlOTVlMGRhNzUzNmViMjAzM2EyOWY2NmEzMzRhODg4NWYzYTkzYWJmYzk3YjhhYWZmMzRjYTg3OWFmZTM3NzZkYThhOWVhMTM5N2E4MDIwOSJ9"
+    },
+    {
+      "name": "no proof",
+      "accept": false,
+      "why": "The header is missing or empty.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": ""
+    },
+    {
+      "name": "unreadable proof",
+      "accept": false,
+      "why": "Not base64url of JSON.",
+      "method": "POST",
+      "path": "/api/chat?stream=0",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "not-a-proof"
+    }
+  ],
+  "mandates": [
+    {
+      "name": "valid mandate",
+      "accept": true,
+      "why": "The owner signed it for this agent and path.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiNzcxNmQ3MmUyNWM2Mjc3OTcwNmIxZDQ3MDYyNWRiZGQ0YTRkYTM5MDk4NTA1YTY0ZDVhNDJmM2QzNzg1ZGUyOSIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6IjUyNmRiYzFjNzM4MGFlNTdkYWRjMzNjOWRkNzEzNWNlIiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6ImQ2MDI3YmNjODQzYWYyZjE4YWU4YjA0OTg2ZjNmYjRkNjA5MzQyNWYyNDE5YzIyYzM2MjBiNmY1YWIyM2U0Mzc5ODBmMDA2NGMzZTNiM2FlYWFkZDEyYzY2MjljYWI1NmQ5MzVlNGU5NjQ5ZWYzODBkZWM5OGIwOWFlNDE0YzA1In0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjAsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiYTlmNDdiZGJhZGFhMzVjZDZmNDMzZGQxYWY4YWIxNWMiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiYzM5OGFlMzJmZGZkZDc5YTE0ZGVlMWY3NGUxOGJjMjM1YTFiM2IxZDMwNDZhNjEzM2NhY2M5NTNiYzMyYjAzNGEyNjg3MDMyNTlkMzlmZjM5MGY1MWEzNWRlNTVmODc1OTBiOTk3MjcwY2E3MzEzMWY0YTFhY2M0NmVlM2Q1MGMifV0"
+    },
+    {
+      "name": "passed on once",
+      "accept": true,
+      "why": "The first holder may pass it on once, and did not widen it.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiZjIxYjM3ODBhNzhkZDdiYmU1NWRiNWUwZTQ1ZjdhODMyMzg0ZDYwZmY1ZDM5NDY3OTgwNWQwNDRkYmNlZDMwYiIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6IjNkYTU0YjhkOTRmNDU1ZGNjMGFiZjQzZGVmNTFkZDMyIiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6IjQ4M2MyMTcwODQ0YTcwOWRkMDIzZjMwMmZjMDU2ZDRlYjNlNWJiNTAyYzk5ZDIwMGUxZTk1ZGE2NzMyMGMyNjIwY2M1ODQ0ZDk5OTkzZmQxMGI1YTQ5NjE3ODMyNWQ5NjFiMTVmNjhhOTY5Y2U2YzBmOGQ3NDlhNDg2MDA3NzAyIn0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjEsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiMWY4MmJmMGQ0NmU2OTJhNmJmZDNmYmFlMDBmY2MxZTQiLCJwYXRocyI6WyIvYXBpL2NoYXQiLCIvYXBpL2VtYmVkIl0sInB1cnBvc2UiOiJBbnN3ZXIgY3VzdG9tZXIgcXVlc3Rpb25zIiwidG8iOiJkaWQ6YWNwYXI6MTY0NmI5YWE2ODBlZmU4MTc4Y2U0N2NjMzgxNjQ4OGI2YTBiNTUzZWE3M2Y4NDJiOWY4ZDgxZjExYzE3NjNjMCIsInR5cGUiOiJtYW5kYXRlIn0sInNpZyI6IjIyODhhZmQzNGRiM2VhNzY0OWM0NTQ5MDEwZDY2YjYzNTkyNWFjMDhjOWI5NDJhNzA4NDI4YWRhYTMzYmQ0NmRlYmIwMDk1ZmY5MmQ0MWMyNDJkMGI0ZDdlYzlmZDBiMzg1YjFkYjdiODQxNGY0M2UyZWQ2NThmNzBjZjdmYjAyIn0seyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJkZWxlZ2F0ZSI6MCwiZGlkIjoiZGlkOmFjcGFyOjE2NDZiOWFhNjgwZWZlODE3OGNlNDdjYzM4MTY0ODhiNmEwYjU1M2VhNzNmODQyYjlmOGQ4MWYxMWMxNzYzYzAiLCJleHAiOjE3OTgxNjA0MDAsImlhdCI6MTc5ODE1NjgwMCwibm9uY2UiOiIwMzVkMzEzYTdmMmFkOTIwMGNjOGM5NDE3NmU3ZGVkMSIsInBhdGhzIjpbIi9hcGkvY2hhdCJdLCJwdXJwb3NlIjoiQW5zd2VyIGN1c3RvbWVyIHF1ZXN0aW9ucyIsInRvIjoiZGlkOmFjcGFyOmVkYjVhYjVmZmE1NzQ2ZjMxYTM1MDkzYmFmOGM3NmM2OTRmOTU3ODdhOGZiYmRjODFlZTg4ZjdkNDNjNTFhODYiLCJ0eXBlIjoibWFuZGF0ZSJ9LCJzaWciOiI2YjI0NDU3NjFkNGFiMzNlYjkwNTlmMTg0ZWU2ZGNmMTFmNjU4ZjgwYjQ2MTFlMzA0ZDRhMDVhODUzMjZkZGNiNzhlYTBjOTVjMGE1OGFmOTZkMzUyNDc3MmM4NDI4YjA0YzZjMjUzNWY0NDRiMzRiYzJmNGE2YTliODMzYmUwYyJ9XQ"
+    },
+    {
+      "name": "path not covered",
+      "accept": false,
+      "why": "The mandate lists only /api/chat.",
+      "method": "POST",
+      "path": "/api/embed",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiYjJjOGMwMGNiYTJlODhkYWZkN2JhNTBmY2NlOTlhYTUyZTc3OWQwYjA2ZGNlOWRkZDU3OGEyODk1ZDU1Mjc4YyIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6ImUwZTBiOTNmOWZjMDkxYjZkNDliNDJhNTU5MmI0YjM3IiwicGF0aCI6Ii9hcGkvZW1iZWQiLCJ0eXBlIjoicmVxdWVzdCJ9LCJzaWciOiI3MWJlZTA4NzcyZGU4OTJjMzU4YjJmZmQ2ZWJiODJkNzQ2M2RjMTI1MzEyNGVhOTEzY2MxNDU2NGZmYjI0NTY5ZGFkMTYyY2E0MDEyYzBmMjJlOWM2NWQ3YmIxZDljM2NkNDgzYjk0MGY1OTJiMDAyY2Q3NDgyNTQ5ZjYwYmEwNSJ9",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjAsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiZWE2MmEyNzY3MmNjYzUzYmFhMGE3ZGQ4MmQ2M2RhZTAiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiYTM5YzU0NDE2YThhOGE1YjZkZmZjNGIxMWY5MWUxZmRmYWJmYjA1OGJlZjIwNzM2ZGVjN2ZjYTZmYjgwY2IyZjdhNzIxYTIxOTViZDUyNjY0NWU5ZDdjNDIyODcyNmM4NjA5ZTVkODVlMzc4YzJjNDVhM2Q0YjljMDNkMjI0MGIifV0"
+    },
+    {
+      "name": "expired",
+      "accept": false,
+      "why": "It ends at this very second.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiOTZjZDQ1YjYwOTA2MDljMTczOTAwN2I0ZjMyYTU5NDQzM2MzNjZhNDlkN2UwMzE2OGI0ZTk4ODk1YzlkOWVlOCIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6ImU0OGYxNDk1ODUyZjJiMDgyNjgwZTE4ZTYwYzcyNTM5IiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6IjFjYTVjZmI0YWVjODY4ZDVhZjA2YjJkZWRlZjczYmQ2ODc0YzMzMDM0MzQ4ZTFhMWVmNTI4NTNmMTJkNTFlYzEwOGQxYzgwNGFkNmFiNjY2MmIzY2QxZGE2YTI5NjQ0Yzc4MWU1NjE2ZDYzMDVjNGYwM2E4NzVkYjcxNWQ5MzBlIn0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjAsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTU2ODYwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiMGRkNGVlMDQyYTI1YmYyMThhYTI5YzQyYTA2NGYyNDYiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiYjc2ZGQwZTZiYzM0Y2IzNTE1ZWNhODBmN2U1YTM3ZTdhYWI2YzVmOTQxNjgwOGE0MWRjNWNmODMwMTA1MTI5ZWQ2ZjE0MzI0NzkyYWU4NThmMzg3YjE4NmMxYWI4NTMyZjkyMDcwMGI1NGQyNGU4MzdhYjQzMDFmYzhiYWUzMDgifV0"
+    },
+    {
+      "name": "given to someone else",
+      "accept": false,
+      "why": "The last `to` is not the agent that signed the request.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiYWQ2ZWQ2NmY3ZDUyYzRlMGNiMWE1MDgxZjFmY2I1ODlmZTY3Nzc2YzE4NDEzMjI4NWRhM2Y1OWQxNTNmNTliOCIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6ImMzZWZiZTIwZDFhMzgyN2Q3YmM5M2ZkZTRiZWVjMjY0IiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6IjE5YjgzZjdiZmJhNzUwM2QzY2FiOGEwNzdhZjRmZDIwMzdkY2M4MTQ2OTU1N2Q4MGVkMTIyMzAyNGFhZWMyNGNjMjcwMmYyNjVjODQ4MWMzMzlhNzhlZmI1MDE2NWNhNzQ5YWIwYjJiOTQ3NmI5NWI4ODU5YzdmODA4NzE5MDAwIn0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjAsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiNGY5ZWViNjQ1Nzc0NGJkNmIxMDdiZmEzMWRjMmMyYTYiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjoxNjQ2YjlhYTY4MGVmZTgxNzhjZTQ3Y2MzODE2NDg4YjZhMGI1NTNlYTczZjg0MmI5ZjhkODFmMTFjMTc2M2MwIiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiZjAzYzljNjI1OWUyZTE2ZmVkOWY5NzIzOTU0NzI1MTlmYThmMWE0YTBhNTJkMWUzMmE2YWZjYzM4NDlmY2E2Y2I1ZGI5YTg1Mzg3NmNmODkwZjIzNmIwNjgxNTQ4NjY4M2ViN2FlMmM4MGIyY2YwMDAyYWQxM2JmNjU1N2Y4MDYifV0"
+    },
+    {
+      "name": "issuer the owner did not choose",
+      "accept": false,
+      "why": "A valid signature from the wrong issuer.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiODVkOTQ2NjVhOGYzNmY1NjQ2OWEyMWM2MWFhZGJkMzI5YTEyNjUyOWVmM2NlOTQzMzM0NzA2ZjExMTNjMjlkNCIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6IjAxNGU4OGJiODlkNWVhMTBmMzE2ZjE2NzQ2NDI3NTZkIiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6ImQ5YzZhMjljMjQwOGQ0Njc2MjY3ZjU0MmMwM2FhYWM2NmVlNjJlNGM4NTU0ZDc3MzU4NGU3NjEyYzI4NWQ0YzUyZDYwMDg1NGZmYWU2NTExZjBkYjkyMTU5MTg0OGZmM2NhZTNiN2IwODFiMjA3OGNhMmM2ZDZhZTdjNTdiNDBiIn0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjAsImRpZCI6ImRpZDphY3Bhcjo3OTZjYjQ2NzMzZDMzMjAzZWE3MDE3NGI3OTg0ODRjYWFiZDAyOTUzMDM3OTI4NGRiN2Q0ZDVjOGI3YTg2ODM2IiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiYzZjZjkyZTJlMmU2M2UxZGRlYzFlMGU0M2UxNDhlYmMiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiOWFmN2QzMjZhMzNjYTU2NjI4Mjg0MTBiYmU0MzQyNjUzOTU4YWUwOWJlMzkyOWFmYTlhNmRhMjEzODVmZGIwZDZkNWZjMWNkOGFhNTllY2VkYTNmYzUyY2NkMzMwZDM0ZTBiOTAzMGRmYjU0YjFlYTgxMjljOWRlMjFiOWNmMDYifV0"
+    },
+    {
+      "name": "passed on without permission",
+      "accept": false,
+      "why": "`delegate` is 0.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiYzI4YmRkMmM1OWQwOGQ1MDBjYzMzZjA1ZDhmZGNjNjM3ZWFmYWI5MGE2OTNiN2ZiNDhhYzdhYjYyM2MyMGZhMSIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6IjY1ZTExYmIzOWQ2YzI5OWE0ZWIzZjM0Y2NhMDJlMWJiIiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6ImZkODE1MDQ2NzlhMzQxOGVjMTIyNzZiY2Q4ODVmNzhkMDI4NmU0ZTAxNmQ2OWFjMDE0YWNkYzkyMmNkZGQyZjIyZGZjMDU5MTAzNzg2YzEzNjBjZjNkODA2MWVjMWI5YjczYWU0OTBmZDM1MjRlOWQ5YzdmODcxZjVjN2MwZDA5In0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjAsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiNWIxMDk5YjEwMzI5YzVmY2MyNzQwMjk3YTcwMDY4YWMiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjoxNjQ2YjlhYTY4MGVmZTgxNzhjZTQ3Y2MzODE2NDg4YjZhMGI1NTNlYTczZjg0MmI5ZjhkODFmMTFjMTc2M2MwIiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiY2I1ZmUyMjZkOWRkZDdkMWVhY2ZiMDhkODk0OWY1NWVlNjZiZTQ3YWIzMzFiY2RjNDY4NWRhYTdhMTZmNjllNzJlOTA0OGQxM2Q4ZmUxYWVjY2EyYTBjYThiM2E3MGUyZjdmNTBhNDU4NTIwZGMyNjI2MzIwMGQ2NThlNjEzMGUifSx7InBheWxvYWQiOnsiYXVkIjoiaHR0cHM6Ly9haS5leGFtcGxlLmNvbSIsImRlbGVnYXRlIjowLCJkaWQiOiJkaWQ6YWNwYXI6MTY0NmI5YWE2ODBlZmU4MTc4Y2U0N2NjMzgxNjQ4OGI2YTBiNTUzZWE3M2Y4NDJiOWY4ZDgxZjExYzE3NjNjMCIsImV4cCI6MTc5ODE2MDQwMCwiaWF0IjoxNzk4MTU2ODAwLCJub25jZSI6ImU3NGNlMjQ2NzM2MGJmMWFjYTRkYzg1NTk5YjEzNGQ5IiwicGF0aHMiOlsiL2FwaS9jaGF0Il0sInB1cnBvc2UiOiJBbnN3ZXIgY3VzdG9tZXIgcXVlc3Rpb25zIiwidG8iOiJkaWQ6YWNwYXI6ZWRiNWFiNWZmYTU3NDZmMzFhMzUwOTNiYWY4Yzc2YzY5NGY5NTc4N2E4ZmJiZGM4MWVlODhmN2Q0M2M1MWE4NiIsInR5cGUiOiJtYW5kYXRlIn0sInNpZyI6IjNkMGU4ZGNjMjdhMzg2MDE5OTg5MjlkYmVkNDQwNDhiNGVlOWExMDAzMTJmZDY5NDViY2U1MzhmOGJkMTFkMTRlNTM2Mjg4ZDYwNGFkNmNmZjg1ZDk5MGNhYzJlZmQyYmY0MzJmNmExNGY0NmQxMzE3ODJhMWEzMzI4NGVjNTA4In1d"
+    },
+    {
+      "name": "widened when passed on",
+      "accept": false,
+      "why": "/api/delete was not in the first mandate.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiY2E5Yzc2OTZmYjA5ZjJmODljZTJiNWE5NmZkNTJmYjVhMTQzMzRiMTQ3MzU3Njc3NTE3YWI1ZjE2NWYxOGU0OSIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6ImY1MTI3ODQ3NGZlZjhhODJhNTA3MTY5MzFhNjAwMTBkIiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6IjdkZTFhOGY1YmE5ZjI0YzRlZjYzMzI4YWI3ZjNiZWU5YzJhNjg1YTE5NGI0ZWViNDMxNTljMmMxNTA1MWRhMmZkMmQ0MGQ4MGIzZDJiODA3YmJjZjgyYTNmNWFmNGQxZTliN2Y2OTNlYjNlNDhjYjA3NTAyNDM0ZjBiYmQxMTAxIn0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjEsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiODEzN2QwY2Q1NmI2NTdkMWU5YWQzZDA3ZTM4MDJkNjYiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjoxNjQ2YjlhYTY4MGVmZTgxNzhjZTQ3Y2MzODE2NDg4YjZhMGI1NTNlYTczZjg0MmI5ZjhkODFmMTFjMTc2M2MwIiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiMWRmODFjNDUyZGQ5NzQ5NTY1MTNhNmU5ZWVkNDM3NjNkYjYwOWFjMDg3ZWY2N2E1YWFhMzZjMzRhYmQ4ZDUyMGU4MTkwOThjYzlmOTUwYmQ2NGMzZjJjY2U2ZGQ3NzMyNTJiNmMxNWRkODUyM2JhMDY1NjA3MTZiYzI0YjBkMDIifSx7InBheWxvYWQiOnsiYXVkIjoiaHR0cHM6Ly9haS5leGFtcGxlLmNvbSIsImRlbGVnYXRlIjowLCJkaWQiOiJkaWQ6YWNwYXI6MTY0NmI5YWE2ODBlZmU4MTc4Y2U0N2NjMzgxNjQ4OGI2YTBiNTUzZWE3M2Y4NDJiOWY4ZDgxZjExYzE3NjNjMCIsImV4cCI6MTc5ODE2MDQwMCwiaWF0IjoxNzk4MTU2ODAwLCJub25jZSI6IjlmOWQ2ZjkwODY1YTFhNDRmNzEwZDJiY2JmNWYzMjBjIiwicGF0aHMiOlsiL2FwaS9jaGF0IiwiL2FwaS9kZWxldGUiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiNGFjMWRjZDEzMmY2MjZlNTI0NzUzNjliNDQ5ZWNjOTAzZTUzMmJlN2U2N2YxYjlhZjY4MzA2YmU5ZDZlN2EyMDIyNjUyY2Q4YzRkZWE2YTcyODQ3NGI2M2VlNDk3MmZlZTMzZmViMDgyZDBkMWQyY2VmNjc0M2NjNDA3MjUwMDAifV0"
+    },
+    {
+      "name": "mandate swapped after signing",
+      "accept": false,
+      "why": "The request was signed with a different mandate.",
+      "method": "POST",
+      "path": "/api/chat",
+      "body": "{\"model\":\"llama3.1\",\"prompt\":\"Grüße\"}",
+      "header": "eyJwYXlsb2FkIjp7ImF1ZCI6Imh0dHBzOi8vYWkuZXhhbXBsZS5jb20iLCJib2R5IjoiN2IxNjQ4MmU5MzRkM2MzM2ZiMGFjNWMzM2JiZTc4MTNjN2RlZmFlOGI1NWQzNDk4NWY5ZDc5ZmExMTkxOGU4OCIsImRpZCI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwiaWF0IjoxNzk4MTU2ODAwLCJtYW5kYXRlIjoiZGZjNTI5NzRhYWIxZTA3ZDJmMWIyNjY2NWE0YjY0ZmY1YTBlOWQwNjlmYzc4OTk2NmRjNDJiMTk5MWUyOGJiMCIsIm1ldGhvZCI6IlBPU1QiLCJub25jZSI6IjliMDJhNmZiN2ViNjgwOWY5M2Y3OGQxODBlMThiMzlhIiwicGF0aCI6Ii9hcGkvY2hhdCIsInR5cGUiOiJyZXF1ZXN0In0sInNpZyI6IjRjMDk3NjljZTlmMjdhZTIwOWNmYjYxNWI4ZDg1N2RmZWM0ODA0M2I0MThjY2E5YzgzMGVhYjVmMTZkNzRjMzYxMDcwNTMxOTJiMDk5MjFmNzVmNmExMzc3MjkwNjAyYmQzYmFkODBiZTRlODk0MGYxNDAwMTNiZGJjZTc4ZjBkIn0",
+      "mandate": "W3sicGF5bG9hZCI6eyJhdWQiOiJodHRwczovL2FpLmV4YW1wbGUuY29tIiwiZGVsZWdhdGUiOjAsImRpZCI6ImRpZDphY3BhcjozYzZlMmQ5ZTQ0ZTRlOTIwODEwZjRjYjZhM2NkNDk2ZjQxMGFlMzJhMzJjMmQ3MGJlMjU5ZmYxMjc5YWI5MWVmIiwiZXhwIjoxNzk4MTYwNDAwLCJpYXQiOjE3OTgxNTY4MDAsIm5vbmNlIjoiNWIwZjY2ODdkODM0OTZmODIwODZkMDUwNTE5MzU0YmIiLCJwYXRocyI6WyIvYXBpL2NoYXQiXSwicHVycG9zZSI6IkFuc3dlciBjdXN0b21lciBxdWVzdGlvbnMiLCJ0byI6ImRpZDphY3BhcjplZGI1YWI1ZmZhNTc0NmYzMWEzNTA5M2JhZjhjNzZjNjk0Zjk1Nzg3YThmYmJkYzgxZWU4OGY3ZDQzYzUxYTg2IiwidHlwZSI6Im1hbmRhdGUifSwic2lnIjoiYTU4ZTMwZWExMzA0YWZmY2Q5OGU0YzIwODM1YjdiNGU5MzI3ZWUwOTUwYTk2YjRkMTQyM2YxZTE5MWJhYjY5MDE5YWQ1NmVlZTYyZjU3YjZjOWM0NzgxMmE5NDc1ZDZkMmExMjAwNDVkMjU0M2UzNmY2NDBmOWZiNjQ0YTZlMDUifV0"
+    }
+  ],
+  "log": {
+    "leaves": [
+      "entry 1",
+      "entry 2",
+      "entry 3",
+      "entry 4",
+      "entry 5"
+    ],
+    "leafHashes": [
+      "2dfb36c6f66cac361429cf46df868ab8242d3a6441f1099c8fb3f98ec5d108a4",
+      "57c79f4f31ae029c5d4bd30b073c27c94df93438b2b4697e1e1eef5bc0394a41",
+      "61ca1139f6815841d5baf2d0d2d9bd9dfee97c898dd6f7ba0c0aa941ee6c01eb",
+      "485335db7cfec965f15ff745fc625c41d5ea2646936930165828f73dd4b68854",
+      "9ff537b618a257ef82908c45915acbaeb6d9dea035d6d93964fc88c19e98c8b3"
+    ],
+    "roots": [
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "2dfb36c6f66cac361429cf46df868ab8242d3a6441f1099c8fb3f98ec5d108a4",
+      "e59cf729ba41044bc8117e10e200f1fd0e57228e6c728246aaaca7381770bfdc",
+      "ae890d0750cf6d982e0fb89bd87ccd2f47cdb3d175b723b943981d710d224f75",
+      "15352bb14ea79773975df0e75ba4a42283584fbc27a607d49b2a7aee4c32554f",
+      "c8587caedf6ba9da60f6823aab79a24ee041b63bd245f9f262f57ecae3db9ea3"
+    ],
+    "inclusion": [
+      {
+        "index": 0,
+        "size": 5,
+        "proof": [
+          "57c79f4f31ae029c5d4bd30b073c27c94df93438b2b4697e1e1eef5bc0394a41",
+          "773f31978cf8f7e8ae0f6d433cb257918b1da34c4e2bad26f2165d43ffb46f25",
+          "9ff537b618a257ef82908c45915acbaeb6d9dea035d6d93964fc88c19e98c8b3"
+        ]
+      },
+      {
+        "index": 1,
+        "size": 5,
+        "proof": [
+          "2dfb36c6f66cac361429cf46df868ab8242d3a6441f1099c8fb3f98ec5d108a4",
+          "773f31978cf8f7e8ae0f6d433cb257918b1da34c4e2bad26f2165d43ffb46f25",
+          "9ff537b618a257ef82908c45915acbaeb6d9dea035d6d93964fc88c19e98c8b3"
+        ]
+      },
+      {
+        "index": 2,
+        "size": 5,
+        "proof": [
+          "485335db7cfec965f15ff745fc625c41d5ea2646936930165828f73dd4b68854",
+          "e59cf729ba41044bc8117e10e200f1fd0e57228e6c728246aaaca7381770bfdc",
+          "9ff537b618a257ef82908c45915acbaeb6d9dea035d6d93964fc88c19e98c8b3"
+        ]
+      },
+      {
+        "index": 3,
+        "size": 5,
+        "proof": [
+          "61ca1139f6815841d5baf2d0d2d9bd9dfee97c898dd6f7ba0c0aa941ee6c01eb",
+          "e59cf729ba41044bc8117e10e200f1fd0e57228e6c728246aaaca7381770bfdc",
+          "9ff537b618a257ef82908c45915acbaeb6d9dea035d6d93964fc88c19e98c8b3"
+        ]
+      },
+      {
+        "index": 4,
+        "size": 5,
+        "proof": [
+          "15352bb14ea79773975df0e75ba4a42283584fbc27a607d49b2a7aee4c32554f"
+        ]
+      }
+    ]
+  }
+}
