@@ -7,6 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { auditLog, canonicalize, generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
 import { startConnector } from './connect.js';
+import { DIRECTORY_PATH, keyDirectory, signWebBotAuth, webBotOrigin } from './webbotauth.js';
 import { checkWarnings, REASONS, signWarnings } from './warnings.js';
 import { checkWitness, signWitness } from './witness.js';
 
@@ -20,6 +21,8 @@ const HELP = `Usage: node acpar/cli.js <command>
                                                   sign and send one request
   connect  --key agent-key.json --url https://ai.example.com [--port 11435]
                                                   let ordinary apps on this computer use a protected server
+                                                  add --web-bot-auth https://your-website to either, to sign that way
+  directory --key agent-key.json                  print the public key list to publish on your website, for Web Bot Auth
   revoke   --key agent-key.json --registry URL    permanent, and only the key holder can do it
   warn     --key operator-key.json --feed warnings.json --about DID --reason REASON [--days 30]
                                                   add a warning to the file you publish
@@ -36,7 +39,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     witness: { type: 'string', multiple: true },
     ...Object.fromEntries(
-    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'feed', 'about', 'reason', 'days'].map(
+    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days'].map(
       (n) => [n, { type: 'string' }]
     )
     ),
@@ -168,10 +171,16 @@ const commands = {
     console.log(JSON.stringify(await post(`${registry()}/api/acpar/register`, statement, headers), null, 2));
   },
 
+  async directory() {
+    console.log(JSON.stringify(await keyDirectory((await readKey()).did), null, 2));
+    console.error(`Publish this at https://<your website>${DIRECTORY_PATH}\nIt contains no secrets.`);
+  },
+
   async connect() {
     const origin = new URL(need('url')).origin;
     const key = await readKey();
-    const server = await startConnector({ key, origin, port: Number(o.port || 11435) });
+    const signatureAgent = o['web-bot-auth'] && webBotOrigin(o['web-bot-auth']);
+    const server = await startConnector({ key, origin, port: Number(o.port || 11435), signatureAgent });
     console.log(`Connected to ${origin} as ${key.did}\nPoint your apps at http://127.0.0.1:${server.address().port}`);
     await new Promise(() => {}); // Runs until you press Ctrl+C.
   },
@@ -184,10 +193,13 @@ const commands = {
   async request() {
     const body = o.data || '';
     const method = (o.method || (body ? 'POST' : 'GET')).toUpperCase();
-    const proof = await signRequest(await readKey(), { url: need('url'), method, body });
+    const request = { url: need('url'), method, body };
+    const signed = o['web-bot-auth']
+      ? await signWebBotAuth(await readKey(), { ...request, signatureAgent: o['web-bot-auth'] })
+      : { [PROOF_HEADER]: await signRequest(await readKey(), request) };
     const res = await fetch(o.url, {
       method,
-      headers: { [PROOF_HEADER]: proof, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { ...signed, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body || undefined,
       redirect: 'manual',
     });

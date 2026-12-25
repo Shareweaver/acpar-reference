@@ -129,7 +129,7 @@ export async function loadKeyFile(file) {
   return { did: file.did, publicKey, privateKey };
 }
 
-async function verifyBytes(publicKeyHex, sigHex, bytes) {
+export async function verifyBytes(publicKeyHex, sigHex, bytes) {
   try {
     const key = await crypto.subtle.importKey('raw', hexToBytes(publicKeyHex), { name: 'Ed25519' }, false, ['verify']);
     return await crypto.subtle.verify({ name: 'Ed25519' }, key, hexToBytes(sigHex), bytes);
@@ -212,7 +212,7 @@ export function decodeProof(proof) {
  * Checks a request proof against the request that actually arrived.
  * `permit(did)` decides whether this agent may pass. It runs before the proof is
  * recorded as used, so strangers cannot fill up the replay store.
- * `claimNonce(key, expiresAt)` must return true only the first time it sees a key.
+ * `claimNonce(key, expiresAt, signedAt)` must return true only the first time it sees a key.
  */
 export async function checkRequest(proof, expected, { permit, claimNonce }) {
   for (const field of ['audience', 'method', 'path', 'bodySha256']) {
@@ -227,18 +227,17 @@ export async function checkRequest(proof, expected, { permit, claimNonce }) {
   if (p.path !== expected.path) fail('This proof was signed for a different path.');
   if (p.body !== expected.bodySha256) fail('The request body was changed after signing.');
   if (!(await permit(p.did))) fail('This agent is not permitted.');
-  if (!(await claimNonce(`${p.did}|${p.nonce}`, p.iat + MAX_AGE_SECONDS + 1))) fail('This proof was already used.');
+  if (!(await claimNonce(`${p.did}|${p.nonce}`, p.iat + MAX_AGE_SECONDS + 1, p.iat))) fail('This proof was already used.');
   return p;
 }
 
 /** Replay protection for a single process. Fails closed when full. */
 export function memoryNonceStore({ max = 100_000, startedAt = nowSeconds() } = {}) {
   const seen = new Map();
-  return async (key, expiresAt) => {
+  return async (key, expiresAt, iat = expiresAt - MAX_AGE_SECONDS - 1) => {
     // A restart forgets earlier nonces, so refuse proofs dated up to that moment. An agent
     // with a fast clock can date a proof ahead, so hold it until its own time has come.
     // Otherwise it could be used now and again after a restart.
-    const iat = expiresAt - MAX_AGE_SECONDS - 1;
     if (iat <= startedAt || seen.has(key)) return false;
     while (iat > nowSeconds()) await new Promise((r) => setTimeout(r, 250));
     const now = nowSeconds();

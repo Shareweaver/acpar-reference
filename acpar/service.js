@@ -19,6 +19,7 @@ import {
   signPayload,
 } from './core.js';
 import { warningMessage } from './warnings.js';
+import { checkWebBotAuth, webBotResolver } from './webbotauth.js';
 
 const PAGE = 100;
 
@@ -64,8 +65,16 @@ const block = (reason) => ({ status: 403, body: { ok: false, decision: 'BLOCK', 
  * audiences:   origins this registry answers to
  * lookupPeer:  optional async (did) => status, for a federated registry
  * warningsAbout: optional, from followWarnings()
+ * resolveWebBot: optional, from webBotResolver()
  */
-export function createRegistry({ store, logKey, audiences, lookupPeer = null, warningsAbout = null }) {
+export function createRegistry({
+  store,
+  logKey,
+  audiences,
+  lookupPeer = null,
+  warningsAbout = null,
+  resolveWebBot = webBotResolver(),
+}) {
   async function treeHead(last) {
     if (!last || !logKey) return null;
     return signPayload(logKey, {
@@ -122,24 +131,36 @@ export function createRegistry({ store, logKey, audiences, lookupPeer = null, wa
     return { status: peer || 'unregistered', agent: null, source: peer ? 'peer-registry' : null };
   }
 
-  /** Decides on one request. `expected` comes from the gate, never from the agent. */
-  async function authorize(proof, expected) {
-    let found;
-    const permit = async (did) => {
-      found = await statusOf(did);
+  /** Runs one check. `check` receives the rule that decides whether a signer may pass. */
+  async function decide(check) {
+    let found = { source: 'web-bot-auth', agent: null };
+    const permit = async (id) => {
+      if (!isDid(id)) return true; // Its key came from an address the owner of this gate chose.
+      found = await statusOf(id);
       if (found.status !== 'active') throw new AcparError(`This agent is ${found.status}.`);
-      const warnings = await warningsAbout?.(did);
+      const warnings = await warningsAbout?.(id);
       if (warnings) throw new AcparError(warningMessage(warnings));
       return true;
     };
     try {
-      const { did } = await checkRequest(proof, expected, { permit, claimNonce: store.claimNonce });
-      return ok({ decision: 'ALLOW', did, source: found.source, agent: found.agent });
+      const signer = await check({ permit, claimNonce: store.claimNonce });
+      return ok({ decision: 'ALLOW', ...signer, source: found.source, agent: found.agent });
     } catch (err) {
       if (err instanceof AcparError) return block(err.message);
       throw err;
     }
   }
+
+  /** Decides on one request. `expected` comes from the gate, never from the agent. */
+  const authorize = (proof, expected) =>
+    decide(async (rules) => ({ did: (await checkRequest(proof, expected, rules)).did }));
+
+  /** The same for a request signed with Web Bot Auth. */
+  const authorizeWebBot = (headers, expected) =>
+    decide(async (rules) => {
+      const { id } = await checkWebBotAuth(headers, expected, { ...rules, resolve: resolveWebBot });
+      return isDid(id) ? { did: id } : { webBot: id };
+    });
 
   async function route(method, url, body) {
     const path = url.pathname.replace('/api/acpar/', '');
@@ -203,6 +224,7 @@ export function createRegistry({ store, logKey, audiences, lookupPeer = null, wa
 
   return {
     authorize,
+    authorizeWebBot,
     currentTreeHead: async () => treeHead(await store.lastEntry()),
     async handle(method, url, body) {
       try {

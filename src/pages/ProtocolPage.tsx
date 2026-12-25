@@ -250,8 +250,11 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
                 <span>The self-hosted Sentry can sit in front of Ollama, vLLM or any HTTP server, with no connection to us.</span>
               </li>
               <li className="flex gap-2.5">
-                <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold uppercase text-amber-300">Planned</span>
-                <span>Compatibility with the HTTP Message Signatures standard (RFC 9421).</span>
+                <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold uppercase text-emerald-400">Today</span>
+                <span>
+                  The self-hosted Sentry also accepts Web Bot Auth, the draft internet standard (built on RFC 9421) that
+                  large AI companies are adopting for signed agents.
+                </span>
               </li>
             </ul>
           </article>

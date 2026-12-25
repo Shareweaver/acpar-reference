@@ -14,6 +14,7 @@ cd sentry-node && docker compose up --build   # or Docker
 | `HOST`, `PORT` | `127.0.0.1`, `8788` | where to listen |
 | `DATA_DIR` | `./data` | ledger, log key and registration token |
 | `UPSTREAM_REGISTRY_URL` | none | also accept every agent that registry lists as active |
+| `ALLOW_WEB_BOTS` | none | agents that sign with Web Bot Auth, by the address that publishes their keys, such as `https://chatgpt.com`, separated by commas |
 | `WARNING_FEEDS` | none | operators whose warnings you follow: `did:acpar:...=https://...`, separated by commas |
 | `WARNING_THRESHOLD` | more than half | how many of them must agree before an agent is blocked |
 | `WARNING_IGNORE` | none | identifiers you trust despite any warning |

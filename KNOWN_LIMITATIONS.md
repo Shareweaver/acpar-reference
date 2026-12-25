@@ -21,13 +21,17 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **Replay memory covers one process.** If you run several copies of a gate, give them shared storage: `claimNonce` in JavaScript, or `SqliteNonces` or your own `claim_nonce` in Python. The self-hosted node must run as a single process.
 - **Shared warnings are opinions.** An operator can be wrong or malicious, and an agent can make a new key to escape a warning. Follow people you trust, require several to agree, and use an allow list for anything sensitive.
 - **A gate cannot tell when a warning file is being held back.** If a feed stops loading, the last good copy is used until it expires. After a restart, warnings from a feed that is down are missing.
-- **The Python version does not follow shared warnings yet.**
+- **Web Bot Auth is an unfinished standard.** We follow draft 01 and test against Cloudflare's library. We have not tested with a live agent from any AI company.
+- **Some Web Bot Auth agents will be refused.** This gate does not accept a request that can change something or run a model unless the whole request is signed. The draft lets agents sign less.
+- **Listing a Web Bot Auth address trusts everyone it lists.** It lets in every agent and customer of that company that signs with those keys, not one person. Shared warnings do not apply to these agents.
+- **A Web Bot Auth `GET` without a nonce can be repeated** until it expires, by anyone who manages to copy it.
+- **The Python version does not follow shared warnings or accept Web Bot Auth yet.**
 - **Registry entries are public and permanent.** Do not put personal information in them.
 - **Large logs will be slow.** Audits, inclusion proofs and starting the self-hosted node all read every entry.
 
 ## Planned, not built
 
-Hardware-backed keys and attestation, post-quantum signatures, key rotation and recovery, and compatibility with HTTP Message Signatures (RFC 9421).
+Hardware-backed keys and attestation, post-quantum signatures, and key rotation and recovery.
 
 ## What was wrong before the first public release
 

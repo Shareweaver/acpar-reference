@@ -43,6 +43,24 @@ A gate must refuse the request unless all of these are true:
 
 A gate must take the expected values from its own configuration and the actual request, never from the agent. If any check cannot be completed, it must refuse.
 
+## Web Bot Auth requests
+
+A gate may also accept requests signed with Web Bot Auth, as described in [draft-ietf-webbotauth-httpsig-protocol-01](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/), which builds on HTTP Message Signatures (RFC 9421). It is an unfinished standard and may change. The gate uses it only when `X-ACPAR-Proof` is absent.
+
+An `Ed25519` key has the same bytes in both systems, so one key serves both. The signer is found in one of these ways:
+
+- **By identifier.** `keyid` is the key's RFC 7638 thumbprint. If it matches a `did:acpar` identifier the gate already permits, or the one the agent names in `X-ACPAR-DID`, the signer is that identifier. All the usual rules apply, including revocation and warnings. Nothing is looked up at the agent's website.
+- **By address.** If `Signature-Agent` is an address that the gate's owner has listed, the key is taken from `/.well-known/http-message-signatures-directory` there. No other address is ever contacted.
+
+The draft allows a signature that covers only the server's name. This gate is stricter:
+
+1. The signature must have the tag `web-bot-auth`, cover `@authority` or `@target-uri`, cover its `Signature-Agent`, and last no more than 24 hours.
+2. `GET` and `HEAD` requests without a body need nothing more.
+3. Every other request must also cover `@method`, the whole path and query, and `content-digest` (SHA-256) if there is a body. It must carry a `nonce`.
+4. A `nonce` works once.
+
+`@method`, `@authority`, `@scheme`, `@target-uri`, `@request-target`, `@path`, `@query` and plain header fields are supported. A signature that covers anything else is refused.
+
 ## Registries (optional)
 
 A registry is a public list of identifiers. Being listed means only that someone holding the key asked to be listed. It says nothing about good behavior.

@@ -1,15 +1,17 @@
 /**
  * Lets ordinary apps use a protected server. It listens on this computer only, signs each
  * request with your key and passes it on. Point the app at http://127.0.0.1:<port>.
+ * With `signatureAgent` (your website) it signs the Web Bot Auth way.
  */
 
 import http from 'node:http';
 import { PROOF_HEADER, signRequest } from './core.js';
 import { forward, readBody } from './forward.js';
+import { signWebBotAuth } from './webbotauth.js';
 
 const MAX_BODY = 100 * 1024 * 1024;
 
-export function startConnector({ key, origin, port }) {
+export function startConnector({ key, origin, port, signatureAgent }) {
   const server = http.createServer(async (req, res) => {
     const refuse = (status, error) => {
       res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -28,8 +30,12 @@ export function startConnector({ key, origin, port }) {
       req.url = url.pathname + url.search;
       const body = await readBody(req, MAX_BODY);
       if (!body) return refuse(413, 'Request body is too large.');
-      const proof = await signRequest(key, { url: url.href, method: req.method, body });
-      await forward({ origin, req, body, res, extra: { [PROOF_HEADER]: proof, host: url.host } });
+      const request = { url: url.href, method: req.method, body };
+      const signed = signatureAgent
+        ? await signWebBotAuth(key, { ...request, signatureAgent })
+        : { [PROOF_HEADER]: await signRequest(key, request) };
+      const extra = Object.fromEntries(Object.entries(signed).map(([name, value]) => [name.toLowerCase(), value]));
+      await forward({ origin, req, body, res, extra: { ...extra, host: url.host } });
     } catch (err) {
       console.error(String(err));
       if (res.headersSent) res.destroy();

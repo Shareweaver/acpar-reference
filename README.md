@@ -76,6 +76,31 @@ gate = acpar.Gate("https://ai.example.com", allow={"did:acpar:..."})
 did = gate.check(header, method, path_with_query, body)  # raises AcparError if refused
 ```
 
+## Works with Web Bot Auth
+
+[Web Bot Auth](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/) is the draft internet standard that large AI companies are adopting for signed agents. Your gate understands it too, and you use the same key for both.
+
+**Let in an agent that already signs this way.** List the address where its owner publishes its keys. Nobody else gets in.
+
+```bash
+ALLOW_WEB_BOTS=https://chatgpt.com PROTECT_URL=http://127.0.0.1:11434 node sentry-node/server.js
+```
+
+In your own code, use `createGate({ audience, allow: ['did:acpar:...'], webBots: ['https://chatgpt.com'] })`.
+
+**Sign this way yourself,** for servers that expect it. Publish your public key list on your website, then name that website when you connect:
+
+```bash
+node acpar/cli.js directory --key agent-key.json > http-message-signatures-directory
+# publish it at https://me.example.com/.well-known/http-message-signatures-directory
+# with the type application/http-message-signatures-directory+json
+node acpar/cli.js request --key agent-key.json --url https://site.example.com/ --web-bot-auth https://me.example.com
+```
+
+`connect` takes `--web-bot-auth` as well. An ACPAR gate that permits your identifier needs no website or key list: any address of yours will do.
+
+Our tests check both directions against Cloudflare's `web-bot-auth` library. [SPEC.md](SPEC.md) explains where this gate is stricter than the draft.
+
 ## Don't trust us
 
 - **Run the tests:** `npm test`. They try forged, altered, copied and redirected proofs, and a rewritten log.
@@ -87,8 +112,8 @@ did = gate.check(header, method, path_with_query, body)  # raises AcparError if 
 
 | Part | Connects to |
 | --- | --- |
-| Self-hosted gate | only `PROTECT_URL`, `UPSTREAM_REGISTRY_URL` and `WARNING_FEEDS`, if you set them |
-| `gate.js` | only the `registry` and warning feeds you choose, if any |
+| Self-hosted gate | only `PROTECT_URL`, `UPSTREAM_REGISTRY_URL`, `WARNING_FEEDS` and `ALLOW_WEB_BOTS`, if you set them |
+| `gate.js` | only the `registry`, `webBots` and warning feeds you choose, if any |
 | `acpar.py` | nothing |
 | Command-line tool | only the address you give it |
 | Cloudflare version and `scripts/anchor-sth.js` | OpenTimestamps calendars, plus the registry being checked |

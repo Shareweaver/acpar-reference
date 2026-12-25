@@ -10,15 +10,16 @@
  *   if (!result.ok) return Response.json(result, { status: 403 });
  */
 
-import { AcparError, checkRequest, memoryNonceStore, PROOF_HEADER, sha256Hex } from './core.js';
+import { AcparError, checkRequest, isDid, memoryNonceStore, PROOF_HEADER, sha256Hex } from './core.js';
 import { warningMessage } from './warnings.js';
+import { checkWebBotAuth, hasWebBotAuth, webBotResolver } from './webbotauth.js';
 
 /** Asks a registry for one status. Any problem counts as "not active". */
 export async function registryStatus(registry, did) {
   try {
     const res = await fetch(`${registry.replace(/\/+$/, '')}/api/acpar/resolve?did=${encodeURIComponent(did)}`, {
       signal: AbortSignal.timeout(5000),
-      redirect: 'error',
+      redirect: 'manual', // Workers do not support 'error'. A redirect is not ok, so it is refused below.
     });
     if (!res.ok) return null;
     const { agent } = await res.json();
@@ -34,6 +35,10 @@ export async function registryStatus(registry, did) {
  *   registry: 'https'  any identifier that registry lists as active
  *   anyValidKey: true  any correctly signed request, when you only need a stable identity
  *
+ * webBots: optional. Also accept agents that sign with Web Bot Auth and publish their keys at
+ * these addresses, such as ['https://chatgpt.com']. Agents with a did:acpar key may sign either
+ * way without being listed here.
+ *
  * cacheSeconds: how long an "active" answer from the registry is reused (default 10).
  * Use 0 to ask every time, so a revocation applies at once.
  *
@@ -42,14 +47,16 @@ export async function registryStatus(registry, did) {
  *
  * claimNonce: replace this if you run more than one process, so replays are caught across all.
  */
-export function createGate({ audience, allow, registry, anyValidKey, warningsAbout, cacheSeconds = 10, claimNonce = memoryNonceStore() }) {
+export function createGate({ audience, allow, registry, anyValidKey, warningsAbout, cacheSeconds = 10, webBots = [], claimNonce = memoryNonceStore() }) {
   if (!audience) throw new Error('createGate needs an audience, such as https://api.example.com');
   if ([allow, registry, anyValidKey].filter(Boolean).length !== 1) {
     throw new Error('createGate needs exactly one of: allow, registry, anyValidKey.');
   }
   const cache = new Map();
+  const resolve = webBotResolver({ agents: webBots, dids: allow || [] });
 
   async function permit(did) {
+    if (!isDid(did)) return true; // Its key came from an address in webBots.
     if (!(await permitted(did))) return false;
     const found = await warningsAbout?.(did);
     if (found) throw new AcparError(warningMessage(found));
@@ -70,16 +77,14 @@ export function createGate({ audience, allow, registry, anyValidKey, warningsAbo
   return async function gate(request) {
     const url = new URL(request.url);
     try {
-      const { did } = await checkRequest(
-        request.headers.get(PROOF_HEADER),
-        {
-          audience,
-          method: request.method,
-          path: url.pathname + url.search,
-          bodySha256: await sha256Hex(new Uint8Array(await request.clone().arrayBuffer())),
-        },
-        { permit, claimNonce }
-      );
+      const body = new Uint8Array(await request.clone().arrayBuffer());
+      const expected = { audience, method: request.method, path: url.pathname + url.search };
+      if (!request.headers.get(PROOF_HEADER) && hasWebBotAuth(request.headers)) {
+        const { id } = await checkWebBotAuth(request.headers, { ...expected, body }, { resolve, permit, claimNonce });
+        return { ok: true, decision: 'ALLOW', ...(isDid(id) ? { did: id } : { webBot: id }) };
+      }
+      const proof = request.headers.get(PROOF_HEADER);
+      const { did } = await checkRequest(proof, { ...expected, bodySha256: await sha256Hex(body) }, { permit, claimNonce });
       return { ok: true, decision: 'ALLOW', did };
     } catch (err) {
       if (err instanceof AcparError) return { ok: false, decision: 'BLOCK', reason: err.message };

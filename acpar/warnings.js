@@ -52,7 +52,7 @@ export async function checkWarnings(signed, issuer, newerThan = 0) {
 }
 
 async function download(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'error' });
+  const res = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: 'manual' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   let size = 0;
   const chunks = [];

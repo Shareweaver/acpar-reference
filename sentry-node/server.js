@@ -9,6 +9,8 @@
  *   PUBLIC_URL              the address agents use, e.g. https://ai.example.com
  *   PROTECT_URL             forward permitted requests here, e.g. http://127.0.0.1:11434 for Ollama
  *   ALLOW_DIDS              agents you permit without registering them, separated by commas
+ *   ALLOW_WEB_BOTS          also permit agents that sign with Web Bot Auth and publish their keys at these
+ *                           addresses, e.g. https://chatgpt.com, separated by commas
  *   ALLOW_PATHS             the only paths agents may use, separated by commas (default: all)
  *   UPSTREAM_REGISTRY_URL   also accept agents that this registry lists as active
  *   WARNING_FEEDS           operators whose warnings you follow: did:acpar:...=https://..., separated by commas
@@ -26,6 +28,7 @@ import { forward, readBody } from '../acpar/forward.js';
 import { registryStatus } from '../acpar/gate.js';
 import { createRegistry } from '../acpar/service.js';
 import { followWarnings } from '../acpar/warnings.js';
+import { hasWebBotAuth, webBotResolver } from '../acpar/webbotauth.js';
 import { fileStore } from './store.js';
 
 const PORT = Number(process.env.PORT || 8788);
@@ -75,6 +78,11 @@ const registry = createRegistry({
         onError: (did, err) => console.error(JSON.stringify({ event: 'warning_feed_failed', did, error: String(err) })),
       })
     : null,
+  resolveWebBot: webBotResolver({
+    agents: list('ALLOW_WEB_BOTS'),
+    dids: allowDids,
+    onError: (agent, err) => console.error(JSON.stringify({ event: 'web_bot_keys_failed', agent, error: String(err) })),
+  }),
 });
 
 function send(res, status, data) {
@@ -100,14 +108,15 @@ async function proxy(req, res, body) {
   }
   // An agent signs for one address. If several are configured, use the one it signed for.
   const host = `${PUBLIC_URL ? new URL(PUBLIC_URL).protocol : 'http:'}//${req.headers.host}`;
-  const result = await registry.authorize(req.headers[PROOF_HEADER.toLowerCase()], {
-    audience: audiences.includes(host) ? host : audiences[0],
-    method: req.method,
-    path: req.url,
-    bodySha256: await sha256Hex(body),
-  });
+  const expected = { audience: audiences.includes(host) ? host : audiences[0], method: req.method, path: req.url };
+  const proof = req.headers[PROOF_HEADER.toLowerCase()];
+  const headers = { get: (name) => req.headers[name.toLowerCase()] ?? null };
+  const result =
+    !proof && hasWebBotAuth(headers)
+      ? await registry.authorizeWebBot(headers, { ...expected, body })
+      : await registry.authorize(proof, { ...expected, bodySha256: await sha256Hex(body) });
   if (result.status !== 200) return send(res, result.status, result.body);
-  return forward({ origin: PROTECT_URL, req, body, res, extra: { 'X-ACPAR-DID': result.body.did } });
+  return forward({ origin: PROTECT_URL, req, body, res, extra: result.body.did ? { 'X-ACPAR-DID': result.body.did } : { 'X-ACPAR-Web-Bot': result.body.webBot } });
 }
 
 async function handle(req, res) {
