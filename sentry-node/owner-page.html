@@ -303,9 +303,21 @@ function showAlerts(alerts) {
   }));
 }
 
+let lastAnswer = 0;
+let unanswered = false;
 async function refresh() {
   try {
-    const { waiting, stopped, alerts, push } = await call('waiting');
+    // A server that is off often gives no answer at all, instead of an error.
+    const { waiting, stopped, alerts, push } = await Promise.race([
+      call('waiting'),
+      new Promise((resolve, reject) => setTimeout(() => reject(new Error('No answer.')), 8000)),
+    ]);
+    lastAnswer = Date.now();
+    if (unanswered) {
+      unanswered = false;
+      say('Your server answers again.');
+      showServer().catch(() => {});
+    }
     showPopUps(push);
     showAlerts(alerts);
     const ids = waiting.map((r) => r.id).join();
@@ -319,7 +331,15 @@ async function refresh() {
     $('stop').hidden = stopped;
     $('title').textContent = waiting.length ? 'Your OK is needed' : stopped ? 'Everything is stopped' : 'All quiet';
   } catch (err) {
-    if (err.message !== 'Please sign in again.') return say('The gate did not answer. Trying again.');
+    if (err.message !== 'Please sign in again.') {
+      // Several looks can be under way at once, and an older one may fail after a newer one worked.
+      if (Date.now() - lastAnswer < 8000) return;
+      unanswered = true;
+      $('title').textContent = 'Your server does not answer';
+      $('health').textContent = 'Not known, because your server does not answer.';
+      return say('Everything below may be out of date. Check that Tailscale is on, and that the server has power and internet. This page keeps trying.');
+    }
+    unanswered = false;
     session = '';
     shown = '';
     $('list').replaceChildren();
