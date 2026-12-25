@@ -415,7 +415,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               page has a button that stops every agent at once.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-slate-400">
-              Early version: tested with a simulated phone, not a real one yet. It needs a web address with https.
+              Early version: tried on one Android phone, and on no iPhone yet. It needs a web address with https.
             </p>
           </div>
           <div className="glass-panel rounded-2xl p-7">

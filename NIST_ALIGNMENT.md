@@ -10,7 +10,7 @@ NIST has not reviewed, tested or endorsed ACPAR. This is our own comparison, las
 | 2. Agents are linked to who started them, and passed-on authority only narrows | Yes, with mandates | Each step is signed, and the gate refuses anything wider than the step before |
 | 3. No more access than needed, and none while idle | Partly | Mandates limit server, paths and time. They do not limit which data or model is used |
 | 4. Short-lived access that can be withdrawn | Yes, with mandates | Seven days at most, cancelled by adding one line to a file |
-| 5. People are asked when stakes are high | Partly | The owner lists risky paths, and a request for one waits for [their OK on a separate device](SECURITY_LEVELS.md#your-ok-on-a-separate-device). Tested only with a simulated passkey, not yet with a real phone. The gate does not judge risk by itself |
+| 5. People are asked when stakes are high | Partly | The owner lists risky paths, and a request for one waits for [their OK on a separate device](SECURITY_LEVELS.md#your-ok-on-a-separate-device). Tried on one Android phone, and on no iPhone. The gate does not judge risk by itself |
 | 6. Signed mandates state the goal and the limits | Partly | Limits are enforced. The purpose is recorded, but software cannot judge whether the agent stuck to it |
 | 7. What an agent may do is decided apart from the AI's own reasoning | Yes | The gate is a separate program. Talking the AI into something does not change the gate's rules |
 | 8. Access decisions follow fixed rules | Yes | No AI takes part in a decision |
