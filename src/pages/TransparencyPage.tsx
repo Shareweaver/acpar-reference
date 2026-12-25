@@ -161,7 +161,7 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
           <div className="glass-panel rounded-2xl p-5">
             <Lock className="h-5 w-5 text-emerald-400" />
             <h2 className="mt-3 font-display text-base font-bold text-white">
-              Private Servers Stay Air-Gapped
+              No Outbound Connections by Default
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
               Private, local open-weight servers <strong className="text-slate-200">never</strong>{' '}
@@ -351,8 +351,8 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-300">
             Never rely on a single operator—not even us. Run your own standalone, fail-closed{' '}
-            <strong className="text-white">Sentry Gatekeeper</strong> locally (100% air-gapped by
-            default), or fork and deploy your own independent registry node in under 5 minutes.
+            <strong className="text-white">Sentry Gatekeeper</strong> locally (no outbound
+            connections by default), or fork and deploy your own independent registry node in under 5 minutes.
           </p>
         </div>
 
