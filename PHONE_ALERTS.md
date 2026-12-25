@@ -42,7 +42,7 @@ Type the code, sign in, and tap **Turn on notifications**. Then tap **Send me a 
 
 **Use a normal tab.** Private and incognito tabs always block notifications. If they are still blocked on Android, open Chrome's three dots, then **Settings**, **Site settings**, **Notifications**, and allow the page there. The setting called "Pop-ups and redirects" is something else.
 
-**Check that you would notice an alert.** Tap **Send one in 20 seconds**, lock the phone, and see what happens. Many phones keep the screen dark when a notification comes. Names differ by brand, so search your phone's settings for these words:
+**Check that you would notice an alert.** Tap **Send one in 20 seconds**, lock the phone, and see what happens. **This page cannot override your phone's own settings.** If you keep the phone silent and dark for notifications, a danger alert is silent and dark too, and you find it only when you look. Names differ by brand, so search your phone's settings for these words:
 
 - **Sound or vibration:** in the phone's notification settings for Chrome, make sure alerts from your server are not set to **Silent**. This matters most, because you hear it without looking.
 - **Waking the screen:** search for "wake screen" or "always on display". Without one of them, you see the alert only after you press the power button.

@@ -270,7 +270,7 @@ $('alerts-on').onclick = run(async () => {
   const subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(pushKey) });
   await call('alerts-on', { subscription });
   await refresh();
-  say('Notifications are on. Send yourself a test.');
+  say('Notifications are on. If this phone is set to stay silent or dark, these stay silent and dark too. Tap the button that waits 20 seconds, lock the phone, and check that you notice the test.');
 });
 $('alerts-later').onclick = run(async () => { await call('alerts-test', { later: true }); say('Lock the phone now. The test comes in 20 seconds.'); });
 $('alerts-test').onclick = run(async () => { await call('alerts-test'); say('Sent. It should arrive within a few seconds.'); });
