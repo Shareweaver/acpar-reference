@@ -9,7 +9,8 @@
 <link rel="apple-touch-icon" href="/acpar/owner/icon.png">
 <meta name="apple-mobile-web-app-title" content="ACPAR">
 <style>
-:root { color-scheme: light dark; --line: #8886; --quiet: #6b7280; }
+:root { color-scheme: light dark; --line: #8886; --quiet: #5b6472; --action: #1d4ed8; }
+@media (prefers-color-scheme: dark) { :root { --quiet: #a3abb8; --action: #93c5fd; } }
 * { box-sizing: border-box; }
 body { font: 17px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 24px 16px 64px; }
 h1 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
@@ -19,12 +20,14 @@ p { margin: 0 0 12px; }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
 pre { border: 1px solid var(--line); border-radius: 8px; font: 14px/1.45 ui-monospace, monospace; margin: 0 0 12px; max-height: 45vh; overflow: auto; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 button, input { border: 1px solid var(--line); border-radius: 10px; font: inherit; min-height: 48px; padding: 8px 16px; width: 100%; }
-button:disabled { cursor: default; opacity: .6; }
-button { cursor: pointer; font-weight: 600; margin-top: 8px; }
+/* Never grey: people take a grey button for one that is switched off. */
+button { background: transparent; border: 2px solid var(--action); color: var(--action); cursor: pointer; font-weight: 600; margin-top: 8px; }
 button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .yes { background: #166534; border-color: #166534; color: #fff; }
 #release-all { margin-bottom: 16px; }
 .stop { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.main { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+button:disabled { background: transparent; border: 1px dashed var(--line); color: var(--quiet); cursor: default; }
 #message { min-height: 26px; }
 [hidden] { display: none !important; }
 summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
@@ -68,7 +71,7 @@ dialog::backdrop { background: #0008; }
   <div class="card" id="pop-ups">
     <h2>Pop-up alerts</h2>
     <p id="pop-ups-text" class="quiet"></p>
-    <button id="alerts-on" hidden>Turn on alerts on this device</button>
+    <button id="alerts-on" class="main" hidden>Turn on alerts on this device</button>
     <button id="alerts-test" hidden>Send me a test</button>
     <button id="alerts-off" hidden>Turn off alerts on this device</button>
   </div>
