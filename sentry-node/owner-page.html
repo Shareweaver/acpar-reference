@@ -257,7 +257,7 @@ function showPopUps(push) {
 }
 
 $('alerts-on').onclick = run(async () => {
-  if (Notification.permission !== 'granted') say('Your browser now asks whether this page may send notifications. Tap Allow. The question can be small, near the web address.');
+  if (Notification.permission !== 'granted') say('Your browser now asks whether this page may send notifications. Tap Allow or Subscribe. It is free. The question can be small, near the web address.');
   const allowed = await Notification.requestPermission();
   if (allowed === 'denied') { await refresh(); throw new Error('Notifications are blocked for this page. The box below says how to allow them.'); }
   if (allowed !== 'granted') throw new Error('Notifications are still off, because the question was not answered. Tap the button again. If you see no question, tap the icon beside the web address and allow notifications there.');
