@@ -476,13 +476,14 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({ navigate }) 
                 Check with: ots upgrade tree-head.json.ots, then ots verify tree-head.json.ots
               </div>
             </>
+          ) : proofData && !proofLoading ? (
+            <p>
+              <strong>Awaiting first log state.</strong> No agents have been registered yet—the first OpenTimestamps
+              proof will appear here automatically once the log records its first entry.
+            </p>
           ) : (
             <span>
-              {proofLoading
-                ? 'Loading…'
-                : proofData
-                  ? 'Awaiting first log state. The first OpenTimestamps proof will appear here automatically, usually within an hour of the first agent being registered.'
-                  : 'The proof could not be loaded. Please try Refresh Proof again.'}
+              {proofLoading ? 'Loading…' : 'The proof could not be loaded. Please try Refresh Proof again.'}
             </span>
           )}
         </div>
