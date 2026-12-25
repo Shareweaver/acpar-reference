@@ -136,15 +136,18 @@ test('the gate enforces mandates, keeps evidence and stamps it', async (t) => {
   assert.equal(calls, 3);
 
   // Strangers cannot fill the disk.
-  await Promise.all(Array.from({ length: 90 }, () => fetch(`${origin}/api/chat`)));
+  await Promise.all(Array.from({ length: 200 }, () => fetch(`${origin}/api/chat`)));
   await new Promise((r) => setTimeout(r, 1200));
   await gate.stop();
 
   const log = path.join(record, 'log.jsonl');
   const lines = fs.readFileSync(log, 'utf8').trim().split('\n');
   const entries = lines.map((l) => JSON.parse(l));
-  assert.ok(lines.length < 90, `${lines.length} entries`);
-  assert.ok(entries.some((e) => e.type === 'refusals-not-kept' && e.count >= 30));
+  assert.ok(lines.length < 200, `${lines.length} entries`);
+  // The count may be split over several entries. With the 6 refusals above, all 206 are accounted for.
+  const notKept = entries.reduce((sum, e) => sum + (e.type === 'refusals-not-kept' ? e.count : 0), 0);
+  assert.ok(notKept > 0);
+  assert.equal(entries.filter((e) => e.decision === 'BLOCK').length + notKept, 206);
   assert.ok(!lines.join().includes('private words'), 'only the hash of a request body is kept');
   const result = entries.find((e) => e.type === 'result');
   assert.deepEqual([result.for, result.status, result.body, result.complete], [1, 200, await sha256Hex('answer'), true]);
