@@ -219,5 +219,5 @@ try: other.check(sys.argv[3], "POST", "/v1?x=1", b"hi"); print("ALLOWED")
 except acpar.AcparError as e: print("blocked")`,
     AUD, key.did, await proofFor(key), path.join(dir, 'nonces.db')
   );
-  assert.equal(out, [key.did, 'blocked', 'blocked', 'blocked', 'blocked', 'blocked'].join('\n'));
+  assert.equal(out.replaceAll('\r\n', '\n'), [key.did, 'blocked', 'blocked', 'blocked', 'blocked', 'blocked'].join('\n'));
 });

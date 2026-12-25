@@ -6,7 +6,7 @@ The **ACPAR (Autonomous Cryptographic Protocol for Agent Registration)** protoco
 
 ## Free for everyone
 
-ShareWeaver LLC filed to keep others from locking up this idea, not to charge for it.
+ShareWeaver LLC filed the provisional application before deciding to make ACPAR completely open source. Once we did, opening it up with a free, permanent license felt like the right call.
 
 ShareWeaver LLC grants **everyone** a worldwide, perpetual, irrevocable, royalty-free, non-exclusive patent license to make, have made, use, sell, offer to sell, import, run, host, modify and distribute implementations of ACPAR and its gate.
 
