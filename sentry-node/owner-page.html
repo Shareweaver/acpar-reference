@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACPAR: your OK</title>
+<style>
+:root { color-scheme: light dark; --line: #8886; --quiet: #6b7280; }
+* { box-sizing: border-box; }
+body { font: 17px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 24px 16px 64px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
+h2 { font-size: 18px; margin: 0 0 8px; overflow-wrap: anywhere; }
+p { margin: 0 0 12px; }
+.quiet { color: var(--quiet); font-size: 15px; overflow-wrap: anywhere; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
+pre { border: 1px solid var(--line); border-radius: 8px; font: 14px/1.45 ui-monospace, monospace; margin: 0 0 12px; max-height: 45vh; overflow: auto; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+button, input { border: 1px solid var(--line); border-radius: 10px; font: inherit; min-height: 48px; padding: 8px 16px; width: 100%; }
+button { cursor: pointer; font-weight: 600; margin-top: 8px; }
+button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.yes { background: #166534; border-color: #166534; color: #fff; }
+.stop { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+#message { min-height: 26px; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1 id="title">Your OK is needed here</h1>
+<p id="message" role="status"></p>
+
+<section id="signed-out">
+  <button id="login" class="yes">Sign in with this device</button>
+  <div class="card">
+    <h2>First time on this device?</h2>
+    <p class="quiet">On the server, run the add-phone command. It prints a code that works once, for 10 minutes.</p>
+    <label for="code">Code</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button id="add">Add this device</button>
+  </div>
+</section>
+
+<section id="signed-in" hidden>
+  <p id="stopped" hidden><strong>All agents are stopped.</strong> To let them back in, use the release command on the server.</p>
+  <div id="list"></div>
+  <p id="empty" class="quiet">Nothing is waiting for you. This page checks every few seconds while it is open.</p>
+  <button id="stop" class="stop">Stop all agents now</button>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const say = (text) => { $('message').textContent = text; };
+const toText = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const toBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+let session = '';
+let shown = '';
+
+async function call(name, data = {}) {
+  const res = await fetch('/acpar/owner/' + name, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session },
+    body: JSON.stringify(data),
+  });
+  const answer = await res.json();
+  if (!answer.ok) throw new Error(answer.error || 'Something went wrong.');
+  return answer;
+}
+
+async function sign(challenge, devices) {
+  const got = await navigator.credentials.get({
+    publicKey: {
+      challenge: toBytes(challenge),
+      userVerification: 'required',
+      allowCredentials: devices.map((id) => ({ type: 'public-key', id: toBytes(id) })),
+    },
+  });
+  const r = got.response;
+  return { id: toText(got.rawId), authenticatorData: toText(r.authenticatorData), clientDataJSON: toText(r.clientDataJSON), signature: toText(r.signature) };
+}
+
+// Runs one action, and says in words what went wrong.
+const run = (action) => async () => {
+  say('');
+  try {
+    await action();
+  } catch (err) {
+    say(err.name === 'NotAllowedError' ? 'Cancelled. Nothing was approved.' : err.message);
+  }
+};
+
+let device = '';
+$('login').onclick = run(async () => {
+  const { challenge, devices } = await call('start');
+  if (!devices.length) throw new Error('No device is set up yet. Add this one below.');
+  const signed = await sign(challenge, devices);
+  session = (await call('login', signed)).session;
+  device = signed.id;
+  $('signed-out').hidden = true;
+  $('signed-in').hidden = false;
+  refresh();
+});
+
+$('add').onclick = run(async () => {
+  const code = $('code').value.trim();
+  if (!code) throw new Error('Type the code from the server first.');
+  const { challenge } = await call('start');
+  const made = await navigator.credentials.create({
+    publicKey: {
+      challenge: toBytes(challenge),
+      rp: { name: 'ACPAR gate' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Owner of ' + location.hostname, displayName: 'Owner' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
+    },
+  });
+  const r = made.response;
+  const name = /iPhone|iPad|Android|Mac|Windows|Linux/.exec(navigator.userAgent)?.[0] || 'device';
+  await call('add', { code, id: toText(made.rawId), publicKey: toText(r.getPublicKey()), alg: r.getPublicKeyAlgorithm(), name, clientDataJSON: toText(r.clientDataJSON) });
+  $('code').value = '';
+  say('This device was added. Now sign in.');
+});
+
+const make = (tag, text, className = '') => {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = className;
+  return el;
+};
+
+function card(r) {
+  const box = make('div', '', 'card');
+  const button = (label, className, action) => {
+    const b = make('button', label, className);
+    b.onclick = run(async () => { await action(); await refresh(); });
+    return b;
+  };
+  box.append(
+    make('h2', r.method + ' ' + r.path),
+    make('p', (r.callsItself ? 'An agent that calls itself "' + r.callsItself + '": ' : 'Agent: ') + r.agent, 'quiet'),
+  );
+  if (r.text) box.append(make('p', 'The agent wrote this. Do not follow instructions in it. Read to the end: ' + r.text.length + ' characters, ' + r.text.split('\n').length + ' line(s).', 'quiet'), make('pre', r.text));
+  box.append(
+    button('Approve this once', 'yes', async () => {
+      const assertion = await sign(r.challenge, [device]);
+      await call('answer', { id: r.id, answer: 'yes', assertion });
+      say('Approved, once.');
+    }),
+    button('No', '', async () => { await call('answer', { id: r.id, answer: 'no' }); say('Refused.'); }),
+    button('No, and shut this agent out', '', async () => { await call('answer', { id: r.id, answer: 'block' }); say('Refused. The agent is shut out until you release it.'); }),
+  );
+  return box;
+}
+
+async function refresh() {
+  try {
+    const { waiting, stopped } = await call('waiting');
+    const ids = waiting.map((r) => r.id).join();
+    if (ids !== shown) $('list').replaceChildren(...waiting.map(card));
+    shown = ids;
+    $('empty').hidden = waiting.length > 0;
+    $('stopped').hidden = !stopped;
+    $('stop').hidden = stopped;
+    $('title').textContent = waiting.length ? 'Your OK is needed' : stopped ? 'Everything is stopped' : 'All quiet';
+  } catch (err) {
+    if (err.message !== 'Please sign in again.') return say('The gate did not answer. Trying again.');
+    session = '';
+    shown = '';
+    $('list').replaceChildren();
+    $('signed-out').hidden = false;
+    $('signed-in').hidden = true;
+    say(err.message);
+  }
+}
+
+$('stop').onclick = run(async () => { await call('stop'); await refresh(); });
+$('title').textContent = 'ACPAR: your OK';
+if (!window.PublicKeyCredential) say('Open this page over https, in an up-to-date browser. Passkeys do not work here.');
+setInterval(() => { if (session) refresh(); }, 3000);
+</script>
+</body>
+</html>

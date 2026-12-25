@@ -12,6 +12,7 @@ import { checkEvidence, checkSharedEntry, shareEntry } from './evidence.js';
 import { encodeMandate, MANDATE_HEADER, mandateId, signMandate } from './mandates.js';
 import { DIRECTORY_PATH, keyDirectory, signWebBotAuth, webBotOrigin } from './webbotauth.js';
 import { EVERYONE, holdIsActive, ownerDecides, readHolds } from '../sentry-node/immune.js';
+import { newPhoneCode, readPhones, writePhones } from '../sentry-node/owner.js';
 import { checkWarnings, REASONS, signWarnings } from './warnings.js';
 import { checkWitness, signWitness } from './witness.js';
 
@@ -43,6 +44,8 @@ const HELP = `Usage: node acpar/cli.js <command>
   release  --data data --about DID                let it back in ("all" ends a full stop, and keeps single holds)
   trust    --data data --about DID                let it in and never hold it automatically again. You still can
   blocked  --data data                            list who is on hold and why
+  add-phone --data data                          print a code that lets one phone or computer approve risky requests
+  phones   --data data [--remove ID]              list those devices, or remove one
   report   --key agent-key.json --url https://ai.example.com --about DID --reason REASON
                                                   tell a gate that another agent misbehaved
   warn     --key operator-key.json --feed warnings.json --about DID --reason REASON [--days 30]
@@ -60,7 +63,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     witness: { type: 'string', multiple: true },
     ...Object.fromEntries(
-    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days', 'mandate', 'to', 'paths', 'purpose', 'hours', 'delegate', 'parent', 'entry', 'check', 'log-key', 'badge'].map(
+    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days', 'mandate', 'to', 'paths', 'purpose', 'hours', 'delegate', 'parent', 'entry', 'check', 'log-key', 'badge', 'remove'].map(
       (n) => [n, { type: 'string' }]
     )
     ),
@@ -170,9 +173,14 @@ async function runAudit() {
   return head;
 }
 
-function decide(action) {
+function gateData() {
   const data = need('data');
   if (!fs.existsSync(path.join(data, 'log-key.json'))) stop(`${data} is not the DATA_DIR of a gate.`);
+  return data;
+}
+
+function decide(action) {
+  const data = gateData();
   if (o.about === 'all' && action === 'trust') stop('Trust agents one at a time.');
   const about = need('about') === 'all' ? EVERYONE : isDid(o.about) ? o.about : webBotOrigin(o.about);
   ownerDecides(path.join(data, 'blocks.jsonl'), action, about);
@@ -310,6 +318,21 @@ const commands = {
       const until = e.until === null ? 'until you release it' : `until ${new Date(e.until * 1000).toISOString()}`;
       console.log(`${e.about === EVERYONE ? 'ALL AGENTS' : e.about}\n  ${until}. Placed by ${e.by}: ${JSON.stringify(e.reason)}`);
     }
+  },
+
+  async 'add-phone'() {
+    console.log(`Code: ${newPhoneCode(gateData())}\nOn your phone, open your gate's address followed by /acpar/owner and type this code there within 10 minutes.\nAnyone with this code can become an owner. Never give it to an agent.`);
+  },
+
+  async phones() {
+    const data = gateData();
+    const phones = readPhones(data);
+    if (o.remove) {
+      if (!phones.some((p) => p.id === o.remove)) stop('There is no device with that id.');
+      writePhones(data, phones.filter((p) => p.id !== o.remove));
+      return console.log('Removed. It can no longer approve anything.');
+    }
+    console.log(phones.map((p) => `${p.name}, added ${p.added}\n  ${p.id}`).join('\n') || 'No device is set up.');
   },
 
   async report() {

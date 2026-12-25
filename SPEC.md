@@ -126,6 +126,7 @@ A gate can keep a private log of its own. Each leaf is canonical JSON, hashed as
 
 - `decision`: `aud`, `method`, `path`, `body` (hash) and `decision`. `ALLOW` adds `signer`, the exact `proof` and any `mandate`. For Web Bot Auth it adds `signature` and `signatureInput` instead of `proof`. `BLOCK` adds `reason` and a fixed `code`, and `signer` and `proof` if the agent's signature on that request was checked.
 - `result`: `for` (number of the decision), `status`, `body` (hash of the answer) and `complete`.
+- An `ALLOW` that the owner approved also has `approval`: `id`, `device`, and the WebAuthn `authenticatorData`, `clientDataJSON` and `signature`. The challenge is the SHA-256 of the canonical JSON of `{"type": "approve", "id", "signer", "aud", "method", "path", "body"}`.
 - `hold`: `about`, `by`, `reason`, `at` and `until` (`null`: until the owner releases it).
 - `report`: `reporter`, `about`, `reason` and the signed `statement`.
 - `refusals-not-kept`: `count`. A gate may limit how many refusals it records, but must record every `ALLOW` before acting on it.

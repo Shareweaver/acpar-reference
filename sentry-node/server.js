@@ -15,6 +15,10 @@
  *                           addresses, e.g. https://chatgpt.com, separated by commas
  *   ALLOW_PATHS             the only paths agents may use, separated by commas (default: the usual paths for
  *                           using models, not for deleting or replacing them). "all" opens every path
+ *   APPROVE_PATHS           paths that need your OK on a separate device each time, separated by commas,
+ *                           e.g. /api/pull,/api/delete. Set the device up with: node acpar/cli.js add-phone
+ *   NOTIFY_URL              an address to send a short, fixed message to when something waits for you or an
+ *                           agent was put on hold, e.g. https://ntfy.sh/<a long random name>
  *   PUBLIC_REGISTRY         1 lets anyone read this gate's list of registered agents and use its verify call.
  *                           Other gates that name this one in UPSTREAM_REGISTRY_URL need it
  *   UPSTREAM_REGISTRY_URL   also accept agents that this registry lists as active
@@ -49,7 +53,8 @@ import { createRegistry } from '../acpar/service.js';
 import { followWarnings } from '../acpar/warnings.js';
 import { hasWebBotAuth, webBotResolver } from '../acpar/webbotauth.js';
 import { openEvidence } from './evidence.js';
-import { openImmune } from './immune.js';
+import { openImmune, ownerDecides } from './immune.js';
+import { openOwner } from './owner.js';
 import { fileStore } from './store.js';
 
 const PORT = Number(process.env.PORT || 8788);
@@ -71,6 +76,11 @@ const MODEL_PATHS = [
 ];
 const openPaths = list('ALLOW_PATHS').length ? list('ALLOW_PATHS') : MODEL_PATHS;
 const everyPath = openPaths.includes('all');
+const approvePaths = list('APPROVE_PATHS');
+if (approvePaths.some((p) => !/^\/[^?#%\\\s]*$/.test(p))) throw new Error('APPROVE_PATHS must list plain paths, such as /api/delete.');
+// With every path open, a differently spelled path could avoid the question.
+if (approvePaths.length && everyPath) throw new Error('APPROVE_PATHS cannot be combined with ALLOW_PATHS=all. List the open paths.');
+const notifyUrl = process.env.NOTIFY_URL ? new URL(process.env.NOTIFY_URL).href : '';
 const publicRegistry = process.env.PUBLIC_REGISTRY === '1';
 const maxPerMinute = Number(process.env.MAX_PER_MINUTE || (level1 ? 120 : 0));
 const keepEvidence = process.env.EVIDENCE === '1' || level1;
@@ -94,6 +104,9 @@ const feeds = list('WARNING_FEEDS').map((item) => {
   const at = item.indexOf('=');
   return { did: item.slice(0, at), url: new URL(item.slice(at + 1)).href };
 });
+if (approvePaths.length && PUBLIC_URL.startsWith('http:') && new URL(PUBLIC_URL).hostname !== 'localhost') {
+  throw new Error('APPROVE_PATHS needs a PUBLIC_URL with https. Phones allow passkeys only there.');
+}
 const audiences = PUBLIC_URL ? [PUBLIC_URL] : [`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`];
 
 if (level1) {
@@ -143,8 +156,19 @@ const evidence =
       })
     : null;
 
+/** Tells the owner to look. The words are fixed, because whoever runs that address can read them. */
+let lastNotice = 0;
+function notify(text) {
+  if (!notifyUrl || Date.now() - lastNotice < 30_000) return;
+  lastNotice = Date.now();
+  fetch(notifyUrl, { method: 'POST', body: text, redirect: 'manual', signal: AbortSignal.timeout(5000) })
+    .then((r) => r.ok || Promise.reject(new Error(`HTTP ${r.status}`)))
+    .catch((err) => console.error(JSON.stringify({ event: 'notify_failed', error: String(err) })));
+}
+
+const holdsFile = path.join(DATA_DIR, 'blocks.jsonl');
 const immune = openImmune({
-  file: path.join(DATA_DIR, 'blocks.jsonl'),
+  file: holdsFile,
   reporters,
   guards,
   reportsNeeded: process.env.REPORTS_NEEDED ? Number(process.env.REPORTS_NEEDED) : undefined,
@@ -153,10 +177,24 @@ const immune = openImmune({
   strikes: level1,
   onHold(entry) {
     console.log(JSON.stringify({ event: 'agent_on_hold', ...entry }));
+    notify('Your ACPAR gate put an agent on hold.');
     evidence?.add({ type: 'hold', ...entry }).catch((err) => console.error(JSON.stringify({ event: 'error', error: String(err) })));
   },
   onAlert: (alert) => console.log(JSON.stringify({ event: 'agent_reported', ...alert })),
 });
+
+const owner = approvePaths.length
+  ? openOwner({
+      dir: DATA_DIR,
+      origins: audiences,
+      held: immune.held,
+      onHold(id) {
+        ownerDecides(holdsFile, 'hold', id);
+        immune.cut(id);
+      },
+      notify: () => notify('An agent is waiting for your OK. Open the owner page of your ACPAR gate.'),
+    })
+  : null;
 
 const store = await fileStore(path.join(DATA_DIR, 'ledger.jsonl'));
 const registry = createRegistry({
@@ -200,7 +238,7 @@ function pathAllowed(url) {
   if (everyPath) return true;
   const [plain] = url.split('?');
   if (/%|\\|\/\/|\/\.\.?(\/|$)/.test(plain)) return false;
-  return openPaths.includes(plain);
+  return openPaths.includes(plain) || approvePaths.includes(plain);
 }
 
 async function proxy(req, res, body) {
@@ -245,6 +283,18 @@ async function proxy(req, res, body) {
   const why = everyone.map(immune.held).find(Boolean);
   if (why) return refuse(403, block(why), 'on-hold', signer);
   immune.track(res, everyone);
+  let approval = null;
+  if (approvePaths.includes(req.url.split('?')[0])) {
+    const answer = await owner.ask({
+      ids: answerable, signer, name: result.body.agent?.selfDeclared.name, aud: expected.audience, method: req.method, path: req.url, bytes: body, body: bodySha256, res,
+    });
+    if (!answer.approval) return refuse(answer.status, { ...block(answer.message), code: answer.code }, answer.code, signer);
+    approval = answer.approval;
+    // Waiting takes time, so check again what may have changed.
+    const since = everyone.map(immune.held).find(Boolean);
+    if (since) return refuse(403, block(since), 'on-hold', signer);
+    if (chain.some((p) => p.exp <= Date.now() / 1000)) return refuse(403, block('This mandate has expired.'), 'not-permitted', signer);
+  }
   // Written before the request goes on. If it cannot be written, the request is refused.
   const number = await evidence?.add({
     ...request,
@@ -253,6 +303,7 @@ async function proxy(req, res, body) {
     ...(did && proof ? { proof } : { signature: headers.get('signature'), signatureInput: headers.get('signature-input') }),
     ...(issuers.length ? { mandate } : {}),
     ...(badgeIssuers.length ? { badge } : {}),
+    ...(approval ? { approval } : {}),
   });
   if (res.destroyed) return evidence?.add({ type: 'result', for: number, status: 0, body: null, complete: false });
   const outcome = await forward({ origin: PROTECT_URL, req, body, res, extra: did ? { 'X-ACPAR-DID': did } : { 'X-ACPAR-Web-Bot': webBot } });
@@ -304,6 +355,7 @@ async function handle(req, res) {
     if (url.pathname === '/api/acpar/revoke' && result.status === 200) immune.cut(result.body.did);
     return send(res, result.status, result.body);
   }
+  if (owner && (await owner.handle(req, res, url.pathname, body))) return;
   if (PROTECT_URL) return proxy(req, res, body);
   return send(res, 404, { ok: false, error: 'Not found.' });
 }
@@ -328,6 +380,7 @@ http
         mandatesRequired: issuers.length > 0,
         evidence: Boolean(evidence),
         securityLevel: LEVEL || null,
+        approvePaths: approvePaths.length,
         badgeRequired: badgeIssuers.length > 0,
         guards: guards.length,
         reporters: reporters.length,

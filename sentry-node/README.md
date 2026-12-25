@@ -16,6 +16,8 @@ cd sentry-node && docker compose up --build   # or Docker
 | `SECURITY_LEVEL` | none | `1` turns on every protection for a home server. See [SECURITY_LEVELS.md](../SECURITY_LEVELS.md) |
 | `ALLOW_DIDS` | none | agents you permit without registering them, separated by commas |
 | `ALLOW_PATHS` | usual model paths | the only paths agents may use, separated by commas. `all` opens every path, including those that delete models |
+| `APPROVE_PATHS` | none | paths that need [your OK on a separate device](../SECURITY_LEVELS.md#your-ok-on-a-separate-device) every time |
+| `NOTIFY_URL` | none | where to send a short, fixed message when something waits for you or an agent was put on hold |
 | `PUBLIC_REGISTRY` | off | `1` lets anyone read this gate's list of registered agents. Without it, that needs the registration token. Other gates that use this one as their registry need it |
 | `MAX_PER_MINUTE` | no limit; `120` at level 1 | signed requests one agent may make per minute |
 | `GUARDS` | none | your own watcher agents. One report from a guard holds an agent for 24 hours |

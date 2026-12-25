@@ -21,8 +21,9 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **Replay memory covers one process.** If you run several copies of a gate, give them shared storage: `claimNonce` in JavaScript, or `SqliteNonces` or your own `claim_nonce` in Python. The self-hosted node must run as a single process.
 - **Shared warnings are opinions.** An operator can be wrong or malicious, and an agent can make a new key to escape a warning. Follow people you trust, require several to agree, and use an allow list for anything sensitive.
 - **A gate cannot tell when a warning file is being held back.** If a feed stops loading, the last good copy is used until it expires. After a restart, warnings from a feed that is down are missing, and an older list that has not expired would be accepted.
-- **Holds, limits and reports work only in the self-hosted gate.** See [SECURITY_LEVELS.md](SECURITY_LEVELS.md) for what level 1 does not do. Levels 2 to 5 are not built.
+- **Holds, limits and reports work only in the self-hosted gate.** See [SECURITY_LEVELS.md](SECURITY_LEVELS.md) for what level 1 does not do. Level 2 is only partly built, and levels 3 to 5 are not.
 - **A guard or reporter can be fooled.** Its holds end after 24 hours and are capped at 3 an hour, and you can release or trust an agent at any time.
+- **Your OK on a separate device has not been tried on a real phone,** only with a simulated passkey. It protects against agents, not against an intruder who controls the server.
 - **A badge is a promise, not proof.** It shows that a guard you chose signed it, not that the guard works or that the agent is honest.
 - **Older copies of the self-hosted gate were too open.** In copies that have no `SECURITY_LEVELS.md`, a gate without `ALLOW_PATHS` let an agent you had permitted delete your models, and strangers could read its list of registered agents. Both are now closed by default. Update your copy.
 - **Web Bot Auth is an unfinished standard.** We follow draft 01 and test against Cloudflare's library. We have not tested with a live agent from any AI company.

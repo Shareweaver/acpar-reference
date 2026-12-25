@@ -1,6 +1,6 @@
 # Security levels
 
-Five levels for a server protected by ACPAR. **Only level 1 is built.** Levels 2 to 5 are a plan. ACPAR has had no independent audit, at any level.
+Five levels for a server protected by ACPAR. **Only level 1 is complete.** One part of level 2 works, and the rest is a plan. `SECURITY_LEVEL=2` does not exist yet. ACPAR has had no independent audit, at any level.
 
 These are our own levels. They are not a certification, and they are not the same as the SL1 to SL5 that [RAND](https://www.rand.org/pubs/research_briefs/RBA2849-1.html) defined for protecting AI model weights, although the idea of ranking levels by the attacker is the same.
 
@@ -9,7 +9,7 @@ No level makes a server impossible to break into. Each level assumes the one bef
 | Level | For | Should hold against | Adds | Status |
 | --- | --- | --- | --- | --- |
 | 1 | A home server with your business information | Strangers, automated scans, an agent that misbehaves or runs away | Named agents only, model paths only, request limits, holds, a private record, reports from agents you chose | **Built** (`SECURITY_LEVEL=1`) |
-| 2 | A small office with several people and agents | A stolen password or key file, a careless insider | Keys that cannot be copied (USB key or security chip), a person's OK on a separate device for risky actions, a sealed network for the AI | Planned. The sealed network exists as an untested option |
+| 2 | A small office with several people and agents | A stolen password or key file, a careless insider | Keys that cannot be copied (USB key or security chip), a person's OK on a separate device for risky actions, a sealed network for the AI | **Partly built.** Your OK on a separate device works. The sealed network is an untested option. Keys that cannot be copied are planned |
 | 3 | A company holding customer, health or payment data | Organized criminals, a malicious insider | Two people for risky changes, several gates sharing one memory, records copied off the server, an independent audit and repeated outside attack tests | Planned |
 | 4 | Hospitals, utilities, banks | Well-funded teams working for months | Validated cryptography, hardware proof of what is running, separated networks, staff watching day and night | Not possible with ACPAR today. Needs formal evaluation |
 | 5 | National security systems | The most capable governments | Whatever the responsible government authority requires | **Do not use ACPAR for this** |
@@ -33,6 +33,24 @@ A forbidden request asks for a path that is not open, or that its mandate does n
 **If you write a guard:** the paths in the evidence record were chosen by agents. Never let an AI model read them as instructions.
 
 Reports can never hold a mandate issuer, a guard or an agent you trust. They contain a fixed word, never free text, because text written by a rogue agent could carry instructions. An agent that passes its mandate on to helpers answers for what they do.
+
+## Your OK on a separate device
+
+The first part of level 2, and it works with level 1. You list the risky paths in `APPROVE_PATHS`. An agent that asks for one of them waits until you say yes on your phone or another computer.
+
+```bash
+APPROVE_PATHS=/api/pull,/api/delete PUBLIC_URL=https://ai.example.com ...   # added to your usual settings
+node acpar/cli.js add-phone --data data     # prints a code. Type it at https://ai.example.com/acpar/owner
+node acpar/cli.js phones --data data        # lists your devices. --remove ID takes one away
+```
+
+- **Each yes is signed by a passkey** after your device checks your face, fingerprint or PIN. It covers one exact request from one agent, once, within 15 minutes. The signature is kept in the evidence record.
+- **No answer means no.** An agent has one question open at a time. After a no, or no answer, it must wait 10 minutes.
+- **What you cannot read, you cannot approve.** Requests over 20,000 bytes or not plain text are refused, and hidden characters are spelled out.
+- **The page can also stop every agent at once.** Letting them back in needs the server.
+- `NOTIFY_URL` sends a short, fixed message when something is waiting, or when the gate put an agent on hold. It never says which agent or what it asked. Whoever runs that address learns that something happened, and when.
+
+What it does not do: an intruder who controls the server itself can change the page or skip the gate. If your passkeys are synced, anyone who gets into that account can use them, so do not sign in to it on a computer that an agent controls. It has been tested with a simulated passkey in Chromium, **not yet with a real phone.** It needs a web address with https.
 
 ## Badges
 
@@ -65,7 +83,7 @@ It keeps the evidence record on, opens only the usual paths for using models, al
 
 - It sees who asks and for which path. It does not read the words, so it cannot tell that an agent is quietly copying your files a little at a time, or was tricked by a poisoned document.
 - It protects one door. It does not protect a computer that already has a virus, a weak Windows password or an AI server that can be reached without going through the gate.
-- It does not send you a message. A hold is written to the log and shown by `blocked`.
+- It sends you a message only if you set `NOTIFY_URL`. Otherwise a hold is written to the log and shown by `blocked`.
 - If the disk is full, a hold still works but is lost if the gate restarts before it can be saved.
 - Strikes, request counts and reports start from zero when the gate restarts. Holds do not.
 - A thief with a copied key file looks like the real agent until it breaks a rule.
