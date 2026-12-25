@@ -12,6 +12,7 @@ import { BUILT_IN, openRules } from './rules.js';
 const HOLDS_PER_HOUR = 3;
 const DAY = 86_400_000;
 const BADGE_HOURS = 24;
+const MAX_UNSENT = 50;
 
 export const DEFAULTS = {
   ollama: 'http://127.0.0.1:11434',
@@ -19,6 +20,7 @@ export const DEFAULTS = {
   gateAddress: '', // the gate's PUBLIC_URL, if it has one
   gateData: '', // the gate's DATA_DIR, to watch what agents do. The gate needs EVIDENCE=1
   hold: false, // true lets the guard ask the gate to put an agent on hold
+  phone: false, // true sends new alerts to your phone, through the gate
   neverHold: [],
   adminAgents: [], // agents that may add, change and delete models
   watchFiles: [], // more files to watch for changes
@@ -124,6 +126,33 @@ async function askForHold(key, config, about) {
   }
   const why = [outcome, code].find((w) => typeof w === 'string' && /^[a-z-]{1,40}$/.test(w)) || `error ${res.status}`;
   return { done: true, text: `NOT on hold: the gate said "${why}". Remove the agent yourself if you need to.` };
+}
+
+/**
+ * Gives the gate one alert for the owner's phone: a fixed code, and what it is about. The gate
+ * looks up the words itself. Returns done, or later if it is worth trying again.
+ */
+async function tellPhone(key, config, { number, code, subject }) {
+  const statement = await signStatement(key, 'alert', config.gateAddress, { code, subject: clean(subject) });
+  let res;
+  try {
+    res = await fetch(`${config.gate}/api/acpar/alert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(statement),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return { later: true };
+  }
+  const { outcome, code: why } = (await res.json().catch(() => null)) || {};
+  if (res.ok && outcome === 'passed-on') return {};
+  // A gate that has just started refuses what was signed in that second.
+  if (res.status >= 500 || ['already-used', 'too-many'].includes(why)) return { later: true };
+  if (outcome === 'no-phone') return { note: `Alert ${number} did not reach your phone: no phone has alerts turned on.` };
+  const word = why === 'not-a-guard' ? 'put this guard\'s identifier in the gate\'s GUARDS setting' : `the gate refused it (error ${res.status})`;
+  return { note: `Alert ${number} did not reach your phone: ${word}.` };
 }
 
 /**
@@ -247,6 +276,25 @@ export async function pass(dir, { exposedAddresses, files = sensitiveFiles() } =
       a.hold = result.text;
       if (!result.done && !state.waiting.some((w) => w.did === a.subject)) state.waiting.push({ did: a.subject, number: a.number, since: Date.now() });
     }
+  }
+
+  // The gate tells the owner about its own holds, so those are not sent twice.
+  state.unsent = config.phone ? [...(state.unsent || []), ...alerts.filter((a) => a.code !== 'gate-hold').map(({ number, code, subject }) => ({ number, code, subject, since: Date.now() }))] : [];
+  if (state.unsent.length > MAX_UNSENT) {
+    // The first ones say how it began.
+    notes.push(`${state.unsent.length - MAX_UNSENT} alert(s) were not sent to your phone, because too many are waiting. "alerts" lists them all.`);
+    state.unsent.length = MAX_UNSENT;
+  }
+  while (state.unsent.length) {
+    const next = state.unsent[0];
+    const { later, note } = await tellPhone(key, config, next);
+    if (later && Date.now() - next.since < DAY) {
+      problems.push('The gate did not take an alert for your phone. Trying again.');
+      break;
+    }
+    if (later) notes.push(`Alert ${next.number}: gave up sending it to your phone.`);
+    if (note) notes.push(note);
+    state.unsent.shift();
   }
 
   // Dated alerts can be forgotten after a few days. The others are needed to stay quiet.

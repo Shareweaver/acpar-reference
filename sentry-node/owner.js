@@ -7,12 +7,17 @@
  *
  * Saying no, shutting an agent out and stopping everyone need only an open session, so the safe
  * choices are quick. Nothing is approved by waiting: no answer means no.
+ *
+ * The same signature protects the few commands in commands.js, such as letting an agent back in.
+ *
+ * The page can be added to the phone's home screen and can receive pop-up alerts. See push.js.
  */
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { canonicalize, sha256Hex } from '../acpar/core.js';
+import { CommandError } from './commands.js';
 
 const MAX_BODY = 20_000; // what the owner cannot read in full cannot be approved
 const MAX_WAITING = 5;
@@ -21,6 +26,8 @@ const COOLDOWN_SECONDS = 10 * 60;
 const SESSION_SECONDS = 3600;
 const LOGIN_SECONDS = 120;
 const CODE_SECONDS = 10 * 60;
+const KEEP_ALERTS = 30;
+const MAX_PREPARED = 20;
 
 const now = () => Math.floor(Date.now() / 1000);
 const sha256 = (data) => crypto.createHash('sha256').update(data).digest();
@@ -55,6 +62,9 @@ export const showText = (text) => text.replace(/[^\P{C}\n\t]|[\p{Zl}\p{Zp}\u034f
 export const approvalChallenge = async ({ id, signer, aud, method, path: target, body }) =>
   Buffer.from(await sha256Hex(canonicalize({ type: 'approve', id, signer, aud, method, path: target, body })), 'hex');
 
+/** What the passkey signs to run one command. `text` is the sentence the owner saw. */
+export const commandChallenge = async ({ id, text }) => Buffer.from(await sha256Hex(canonicalize({ type: 'command', id, text })), 'hex');
+
 const bytes = (value) => (typeof value === 'string' && /^[A-Za-z0-9_-]{1,8000}$/.test(value) ? Buffer.from(value, 'base64url') : fail('Unreadable answer from the device.'));
 
 function readClientData(encoded, { type, origins }) {
@@ -88,14 +98,38 @@ export function checkAssertion(assertion, phone, origins) {
   return challenge;
 }
 
+/** The last alerts, so the page can explain a pop-up. The words are fixed, except `about`. */
+export function openAlerts(dir) {
+  const file = path.join(dir, 'recent-alerts.json');
+  const read = () => {
+    try {
+      return JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      return []; // Only a list to look back at. A damaged one must not stop new alerts.
+    }
+  };
+  return {
+    read,
+    add(alert) {
+      fs.writeFileSync(`${file}.new`, `${JSON.stringify([{ time: new Date().toISOString(), ...alert }, ...read()].slice(0, KEEP_ALERTS), null, 2)}\n`, { mode: 0o600 });
+      fs.renameSync(`${file}.new`, file);
+    },
+  };
+}
+
 /**
  * dir:     DATA_DIR
  * origins: the addresses the owner's page may be opened at
  * held:    (id) => why it is on hold, or null
  * onHold:  (id or '*') shuts out one agent, or everyone
  * notify:  called when something new waits for the owner
+ * push:    from openPush(), to send pop-up alerts to the owner's devices
+ * alerts:  from openAlerts()
+ * commands: from openCommands()
+ * names:   identifier -> the owner's own name for an agent
+ * onCommand: async (entry) => writes a confirmed command to the record before it runs
  */
-export function openOwner({ dir, origins, held, onHold, notify = () => {}, waitSeconds = 120 }) {
+export function openOwner({ dir, origins, held, onHold, notify = () => {}, push = null, alerts = null, commands = null, onCommand = async () => {}, names = new Map(), waitSeconds = 120 }) {
   const secret = crypto.randomBytes(32);
   const sessions = new Map(); // token -> { phone, exp }
   const usedLogins = new Map();
@@ -149,6 +183,7 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, waitS
     const s = sessions.get(token);
     // A device that was removed stops working at once.
     if (!s || s.exp < now() || !readPhones(dir).some((p) => p.id === s.phone)) fail('Please sign in again.');
+    return s.phone;
   }
 
   const coolDown = (r) => r.ids.forEach((id) => cooling.set(id, now() + COOLDOWN_SECONDS));
@@ -223,6 +258,7 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, waitS
       open.map(async (r) => ({
         id: r.id,
         agent: r.signer,
+        yourName: names.get(r.signer) || '',
         callsItself: r.name ? showText(r.name) : null,
         method: showText(r.method),
         path: showText(r.path),
@@ -250,6 +286,34 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, waitS
     finish(r, choice);
   }
 
+  const prepared = new Map(); // id -> a command that waits for the owner's signature
+  let busy = false;
+  async function prepareCommand({ command, about }, phone) {
+    for (const [k, c] of prepared) if (c.exp < now()) prepared.delete(k);
+    if (prepared.size >= MAX_PREPARED) fail('Too many commands at once. Wait a minute.');
+    const { text, go } = await commands.prepare(command, about);
+    const id = crypto.randomBytes(16).toString('hex');
+    prepared.set(id, { text: showText(text), go, phone, exp: now() + LOGIN_SECONDS });
+    return { id, text: showText(text), challenge: (await commandChallenge({ id, text: showText(text) })).toString('base64url') };
+  }
+  async function runCommand({ id, assertion }, phone) {
+    const c = prepared.get(id);
+    if (!c || c.exp < now() || c.phone !== phone) fail('That took too long. Please try again.');
+    const signed = checkAssertion(assertion, phoneOf(assertion), origins);
+    if (!signed.equals(await commandChallenge({ id, text: c.text }))) fail('This OK was given for something else.');
+    if (busy) fail('Another command is still running.');
+    if (!prepared.delete(id)) fail('That was already done.');
+    busy = true;
+    try {
+      const { authenticatorData, clientDataJSON, signature } = assertion;
+      await onCommand({ id, text: c.text, approval: { device: assertion.id, authenticatorData, clientDataJSON, signature } });
+      const { ok = true, text = 'Done.', said = '' } = (await c.go()) || {};
+      return { done: ok, text, said: showText(said.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r\n/g, '\n')) };
+    } finally {
+      busy = false;
+    }
+  }
+
   /** The owner's page. Returns true if it handled the request. */
   async function handle(req, res, pathname, body) {
     if (pathname !== '/acpar/owner' && !pathname.startsWith('/acpar/owner/')) return false;
@@ -265,6 +329,12 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, waitS
       return true;
     }
     const call = pathname.slice('/acpar/owner/'.length);
+    if (req.method === 'GET' && Object.hasOwn(FILES, call)) {
+      const [type, content] = FILES[call];
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Service-Worker-Allowed': '/acpar/owner' });
+      res.end(content);
+      return true;
+    }
     try {
       if (req.method !== 'POST') fail('Use POST.');
       if (body.length > 100_000) fail('Too large.');
@@ -278,13 +348,29 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, waitS
       if (call === 'start') return send(200, { ok: true, challenge: loginChallenge(), devices: readPhones(dir).map((p) => p.id) });
       if (call === 'add') return add(json), send(200, { ok: true });
       if (call === 'login') return send(200, { ok: true, session: login(json) });
-      checkSession((req.headers.authorization || '').replace(/^Bearer /, ''));
-      if (call === 'waiting') return send(200, { ok: true, waiting: await list(), stopped: Boolean(held('*')) });
+      const phone = checkSession((req.headers.authorization || '').replace(/^Bearer /, ''));
+      if (call === 'waiting') return send(200, { ok: true, waiting: await list(), stopped: Boolean(held('*')), alerts: alerts?.read() || [], push: push ? { key: push.publicKey(), on: push.isOn(phone) } : null });
       if (call === 'answer') return await answer(json), send(200, { ok: true });
       if (call === 'stop') return onHold('*'), send(200, { ok: true });
+      if (commands && call === 'status') return send(200, { ok: true, ...(await commands.status()) });
+      if (commands && call === 'prepare') return send(200, { ok: true, ...(await prepareCommand(json, phone)) });
+      if (commands && call === 'run') return send(200, { ok: true, ...(await runCommand(json, phone)) });
+      if (push && call === 'alerts-on') {
+        // The pop-up opens the address this page is at now.
+        if (!origins.includes(req.headers.origin)) fail('Open this page at its usual address.');
+        if (!push.add(phone, req.headers.origin, json.subscription)) fail('This browser uses a message carrier that the gate does not know.');
+        return send(200, { ok: true });
+      }
+      if (push && call === 'alerts-off') return push.off(phone), send(200, { ok: true });
+      if (push && call === 'alerts-test') {
+        const { result, why } = await push.test(phone);
+        if (result === 'gone') fail('Alerts are off on this phone. Turn them on again.');
+        if (result !== 'ok') fail(`The test could not be sent (${why}). Check that the server can reach the internet.`);
+        return send(200, { ok: true });
+      }
       return send(404, { ok: false, error: 'Not found.' });
     } catch (err) {
-      if (err instanceof OwnerError) return send(403, { ok: false, error: err.message });
+      if (err instanceof OwnerError || err instanceof CommandError) return send(403, { ok: false, error: err.message });
       throw err;
     }
   }
@@ -297,8 +383,25 @@ const inline = (tag) => `'sha256-${sha256(PAGE.match(new RegExp(`<${tag}>([\\s\\
 const PAGE_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': `default-src 'none'; script-src ${inline('script')}; style-src ${inline('style')}; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  'Content-Security-Policy': `default-src 'none'; script-src ${inline('script')}; style-src ${inline('style')}; connect-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
+};
+
+const MANIFEST = {
+  id: '/acpar/owner',
+  name: 'ACPAR: your AI server',
+  short_name: 'ACPAR',
+  start_url: '/acpar/owner',
+  scope: '/acpar/owner',
+  display: 'standalone',
+  background_color: '#ffffff',
+  theme_color: '#ffffff',
+  icons: [{ src: '/acpar/owner/icon.png', sizes: '512x512', type: 'image/png' }],
+};
+const FILES = {
+  'app.webmanifest': ['application/manifest+json', JSON.stringify(MANIFEST)],
+  'worker.js': ['text/javascript; charset=utf-8', fs.readFileSync(new URL('./owner-worker.js', import.meta.url))],
+  'icon.png': ['image/png', fs.readFileSync(new URL('./owner-icon.png', import.meta.url))],
 };

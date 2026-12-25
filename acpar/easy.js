@@ -13,6 +13,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ownNetworkAddresses } from '../guard/look.js';
+import { checkButton, readButtons, writeButtons } from '../sentry-node/commands.js';
+import { newPhoneCode } from '../sentry-node/owner.js';
 import { EVERYONE, holdIsActive, ownerDecides, readHolds } from '../sentry-node/immune.js';
 import { startConnector } from './connect.js';
 import { generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, signRequest } from './core.js';
@@ -31,6 +33,13 @@ const HELP = `Usage: acpar <command>
   list                       show who may use your AI
   connect --url https://ai.example.com
                              use a protected AI server on another computer
+  phone   --address https://my-pc.my-net.ts.net [--ask /api/pull,/api/delete]
+                             get alerts on your phone, and say yes or no from there. See PHONE_ALERTS.md
+  button  "Restart Ollama" systemctl --user restart ollama
+                             put one command of yours on that page. Only you can add one, and only here
+  button  "Restart Ollama" off
+                             take it away
+  phone   off                close that page again
   autostart on|off           start by itself with the computer (Linux only so far)
 
 "acpar help all" shows the full command-line tool.
@@ -127,7 +136,7 @@ async function setup(o) {
 
 /** Only these settings reach the gate. A stray HOST or PORT in your terminal must not open it up. */
 function gateEnvironment(s) {
-  const kept = Object.fromEntries(['PATH', 'SystemRoot', 'TZ', 'NODE_EXTRA_CA_CERTS'].filter((n) => process.env[n]).map((n) => [n, process.env[n]]));
+  const kept = Object.fromEntries(['PATH', 'SystemRoot', 'TZ', 'NODE_EXTRA_CA_CERTS', 'HOME', 'USERPROFILE', 'XDG_RUNTIME_DIR'].filter((n) => process.env[n]).map((n) => [n, process.env[n]]));
   return {
     ...kept,
     ...s.gate,
@@ -136,6 +145,7 @@ function gateEnvironment(s) {
     DATA_DIR: DATA,
     PROTECT_URL: s.ai,
     PUBLIC_URL: s.address,
+    ...(s.phoneAddress ? { OWNER_URL: s.phoneAddress, AGENT_NAMES: Object.entries(s.agents).map(([name, did]) => `${name}=${did}`).join(',') } : {}),
     ALLOW_DIDS: Object.values(s.agents).join(','),
   };
 }
@@ -305,13 +315,62 @@ WantedBy=default.target
   console.log('After a change, run "systemctl --user restart acpar". Its messages: journalctl --user -u acpar');
 }
 
-const EASY = { setup, start, check, add, remove: (o, name) => remove(name), list, autostart: (o, choice) => autostart(choice) };
+function phone(o, choice) {
+  const s = readSettings();
+  if (choice === 'off') {
+    delete s.phoneAddress;
+    delete s.gate.APPROVE_PATHS;
+    writeSettings(s);
+    return console.log('Off. Stop and start ACPAR to close the page.');
+  }
+  if (choice) stop('Say "acpar phone --address https://..." or "acpar phone off".');
+  const before = JSON.stringify(s);
+  if (o.address) {
+    const url = new URL(o.address);
+    if (url.protocol !== 'https:') stop('--address must start with https://. Phones allow alerts only there.');
+    s.phoneAddress = url.origin;
+  }
+  if (!s.phoneAddress) stop('Say which address your phone can open: acpar phone --address https://...\nPHONE_ALERTS.md shows how to get one for free.');
+  if (o.ask) {
+    if (o.ask.split(',').some((p) => !/^\/[^?#%\\\s]*$/.test(p.trim()))) stop('--ask must list plain paths, such as /api/pull,/api/delete.');
+    s.gate.APPROVE_PATHS = o.ask;
+  }
+  writeSettings(s);
+  fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
+  const changed = JSON.stringify(s) !== before;
+  console.log(`${changed ? 'Saved. First stop and start ACPAR. Then, on' : 'On'} your phone, open:
+
+  ${s.phoneAddress}/acpar/owner
+
+Type this code there within 10 minutes: ${newPhoneCode(DATA)}
+On an iPhone, first tap Share, then Add to Home Screen, and open it from there.
+Anyone with this code can become an owner. Never give it to an agent.`);
+}
+
+function button(words) {
+  const [name, ...command] = words;
+  readSettings();
+  if (!command.length || !checkButton(name, command)) stop('Give a name and a command, such as: acpar button "Restart Ollama" systemctl --user restart ollama');
+  fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
+  const buttons = readButtons(DATA);
+  if (command.length === 1 && command[0] === 'off') {
+    if (!Object.hasOwn(buttons, name)) stop(`There is no button called "${name}".`);
+    delete buttons[name];
+    writeButtons(DATA, buttons);
+    return console.log(`Removed the button "${name}".`);
+  }
+  writeButtons(DATA, { ...buttons, [name]: command });
+  console.log(`Your phone page now has the button "${name}". It runs, with nothing added: ${command.join(' ')}\nIt can do whatever your user can do here, so test the command in this terminal first.`);
+}
+
+const EASY = { phone, setup, start, check, add, remove: (o, name) => remove(name), list, autostart: (o, choice) => autostart(choice) };
 
 const [command, ...rest] = process.argv.slice(2);
 try {
   if (!command || (['help', '--help', '-h'].includes(command) && rest[0] !== 'all')) console.log(HELP);
+  else if (command === 'button') button(rest);
   else if (Object.hasOwn(EASY, command)) {
-    const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { ai: { type: 'string' }, address: { type: 'string' }, id: { type: 'string' }, docker: { type: 'string' } } });
+    const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { ai: { type: 'string' }, address: { type: 'string' }, id: { type: 'string' }, docker: { type: 'string' }, ask: { type: 'string' } } });
     await EASY[command](values, positionals[0]);
   } else {
     const has = (name) => rest.some((a) => a === name || a.startsWith(`${name}=`));

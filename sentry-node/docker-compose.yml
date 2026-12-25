@@ -22,6 +22,8 @@ services:
       - REPORTS_NEEDED=${REPORTS_NEEDED:-}
       - BADGE_ISSUERS=${BADGE_ISSUERS:-}
       - APPROVE_PATHS=${APPROVE_PATHS:-}
+      - OWNER_URL=${OWNER_URL:-}
+      - AGENT_NAMES=${AGENT_NAMES:-}
       - NOTIFY_URL=${NOTIFY_URL:-}
       # Leave empty and the node makes no outbound registry lookups.
       - UPSTREAM_REGISTRY_URL=${UPSTREAM_REGISTRY_URL:-}

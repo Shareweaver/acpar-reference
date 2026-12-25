@@ -32,6 +32,10 @@ node guard/cli.js setup --gate-data ./data
 
 To let the guard stop an agent, put its identifier in the gate's `GUARDS` setting and set `"hold": true` in `guard-data/config.json`. **Until you do, it only watches.** A hold lasts 24 hours unless you decide otherwise.
 
+## Get its alerts on your phone
+
+Set up the [phone page](../PHONE_ALERTS.md), put the guard's identifier in the gate's `GUARDS` setting, and set `"phone": true` in `guard-data/config.json`. The guard gives each new alert to your own gate, which sends a pop-up. Small things are only listed on the page. If the gate is down, the guard keeps trying for a day.
+
 ## What it looks for
 
 | It notices | How | Can it lead to a hold? |
@@ -72,7 +76,7 @@ It lists whatever it could not check. Tested on Linux with a real Ollama. On Win
 - **Fixed rules decide.** No AI model can cause, change or cancel a hold.
 - **It cannot do much even if fooled.** At most 3 holds an hour, never an agent you listed in `neverHold`, and it cannot let anyone in.
 - **Strangers cannot frame an agent.** Only requests whose signature the gate checked count against it. The guard trusts the gate's record for this, so someone who can already change files on your server could.
-- **Nothing leaves your computer by itself.** There are no reports to us and no automatic updates. If you allow holds, it sends the agent's identifier and one fixed word to your own gate. It fetches rules only from an address you type.
+- **Nothing leaves your computer by itself.** There are no reports to us and no automatic updates. If you allow holds, it sends the agent's identifier and one fixed word to your own gate. If you turn on phone alerts, it also gives the gate a fixed code and what the alert is about. It fetches rules only from an address you type.
 
 ## A second opinion from your own AI (optional)
 
@@ -104,6 +108,7 @@ A badge is a promise by whoever signed it, not proof. See [SECURITY_LEVELS.md](.
 | `gateAddress` | the gate's `PUBLIC_URL`, if it has one |
 | `gateData` | the gate's data folder |
 | `hold` | `true` lets the guard ask the gate for holds |
+| `phone` | `true` sends new alerts to your phone, through the gate |
 | `neverHold` | agents it must never report |
 | `adminAgents` | agents that may add, change and delete models |
 | `watchFiles` | more files to watch |

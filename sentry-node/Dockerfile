@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package.json ./
 COPY acpar ./acpar
 COPY sentry-node ./sentry-node
+COPY guard ./guard
 RUN mkdir /data && chown node:node /data
 
 ENV PORT=8788 HOST=0.0.0.0 DATA_DIR=/data

@@ -17,6 +17,8 @@ cd sentry-node && docker compose up --build   # or Docker
 | `ALLOW_DIDS` | none | agents you permit without registering them, separated by commas |
 | `ALLOW_PATHS` | usual model paths | the only paths agents may use, separated by commas. `all` opens every path, including those that delete models |
 | `APPROVE_PATHS` | none | paths that need [your OK on a separate device](../SECURITY_LEVELS.md#your-ok-on-a-separate-device) every time |
+| `OWNER_URL` | none | another address where [your own phone page](../PHONE_ALERTS.md) opens. Agents keep using `PUBLIC_URL` |
+| `AGENT_NAMES` | none | your own names for agents on that page: `my-laptop=did:acpar:...`, separated by commas |
 | `NOTIFY_URL` | none | where to send a short, fixed message when something waits for you or an agent was put on hold |
 | `PUBLIC_REGISTRY` | off | `1` lets anyone read this gate's list of registered agents. Without it, that needs the registration token. Other gates that use this one as their registry need it |
 | `MAX_PER_MINUTE` | no limit; `120` at level 1 | signed requests one agent may make per minute |
