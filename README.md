@@ -4,6 +4,7 @@ ACPAR lets you put a lock on your own AI server and decide which outside agents 
 
 - **No permission needed.** Your public key is your identity. Nobody issues it, and nobody else can revoke it.
 - **No central service.** Everything works offline. Using our registry is optional.
+- **Shared warnings, no central blacklist.** Operators can warn each other about bad agents. You choose whom to listen to, and you have the last word.
 - **Private AI stays private.** A model used only on your own network never needs any of this.
 - **Nothing to install.** The gate has no npm packages. The Python version needs one package.
 
@@ -83,8 +84,8 @@ did = gate.check(header, method, path_with_query, body)  # raises AcparError if 
 
 | Part | Connects to |
 | --- | --- |
-| Self-hosted gate | only `PROTECT_URL` and `UPSTREAM_REGISTRY_URL`, if you set them |
-| `gate.js` | only the `registry` you choose, if any |
+| Self-hosted gate | only `PROTECT_URL`, `UPSTREAM_REGISTRY_URL` and `WARNING_FEEDS`, if you set them |
+| `gate.js` | only the `registry` and warning feeds you choose, if any |
 | `acpar.py` | nothing |
 | Command-line tool | only the address you give it |
 | Cloudflare version and `scripts/anchor-sth.js` | OpenTimestamps calendars, plus the registry being checked |

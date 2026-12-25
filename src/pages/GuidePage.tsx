@@ -396,10 +396,10 @@ export const GuidePage: React.FC<GuidePageProps> = ({ navigate }) => {
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3.5 font-semibold text-white">5. The AI Immune System (Planned)</td>
+                  <td className="px-4 py-3.5 font-semibold text-white">5. The AI Immune System</td>
                   <td className="px-4 py-3.5">
-                    The goal is for operators to warn each other about bad actors, the way white blood cells
-                    respond to an infection. This is not built yet.
+                    Server owners can warn each other about bad actors, the way white blood cells respond to
+                    an infection. You choose whose warnings to trust.
                   </td>
                 </tr>
               </tbody>

@@ -74,6 +74,19 @@ A tree head is a signed statement made with the registry's log key:
 
 `verify` is for testing and for gates that share one registry. Other gates should check signatures themselves with `acpar/gate.js` or `acpar/acpar.py`.
 
+## Shared warnings (optional)
+
+An operator can publish one signed statement listing agents that misbehaved. It can be hosted anywhere as a plain file:
+
+```json
+{ "type": "warnings", "did": "<operator>", "iat": 1798156800, "exp": 1800748800,
+  "list": [{ "about": "<agent did>", "reason": "spam", "since": 1798156000 }] }
+```
+
+`reason` is `abuse`, `impersonation`, `spam`, `stolen-key` or `other`. The list is always complete, so removing an entry withdraws it. `exp` is at most 90 days after `iat`. A list holds at most 5,000 entries, with no repeats and none about its author.
+
+A gate follows lists only from operators its owner chose. It must check the signature against the identifier it was configured with, refuse expired lists, and refuse a list older than one it has already accepted. The owner sets how many operators must agree, and can exempt any agent. If a list cannot be loaded, the gate keeps using the last good copy until that expires.
+
 ## Model fingerprints
 
 `weights` is the SHA-256 of the canonical JSON of `[[<relative path>, <SHA-256 of the file>], ...]`, sorted by path. For a single file, the path is its file name.

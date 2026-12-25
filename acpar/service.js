@@ -18,6 +18,7 @@ import {
   rootFromPeaks,
   signPayload,
 } from './core.js';
+import { warningMessage } from './warnings.js';
 
 const PAGE = 100;
 
@@ -62,8 +63,9 @@ const block = (reason) => ({ status: 403, body: { ok: false, decision: 'BLOCK', 
  * logKey:      {did, publicKey, privateKey}, or null if the operator set none
  * audiences:   origins this registry answers to
  * lookupPeer:  optional async (did) => status, for a federated registry
+ * warningsAbout: optional, from followWarnings()
  */
-export function createRegistry({ store, logKey, audiences, lookupPeer = null }) {
+export function createRegistry({ store, logKey, audiences, lookupPeer = null, warningsAbout = null }) {
   async function treeHead(last) {
     if (!last || !logKey) return null;
     return signPayload(logKey, {
@@ -126,6 +128,8 @@ export function createRegistry({ store, logKey, audiences, lookupPeer = null }) 
     const permit = async (did) => {
       found = await statusOf(did);
       if (found.status !== 'active') throw new AcparError(`This agent is ${found.status}.`);
+      const warnings = await warningsAbout?.(did);
+      if (warnings) throw new AcparError(warningMessage(warnings));
       return true;
     };
     try {

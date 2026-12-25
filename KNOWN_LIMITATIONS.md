@@ -18,12 +18,15 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **A new OpenTimestamps file is a calendar's promise.** It is confirmed in Bitcoin hours later, and you need to run `ots upgrade` and `ots verify` to check that.
 - **Gates that use a registry remember an "active" answer for up to a minute,** so a revocation can take that long to apply.
 - **Replay memory covers one process.** If you run several copies of a gate, give them shared storage through `claimNonce`. The Python version does not support this yet.
+- **Shared warnings are opinions.** An operator can be wrong or malicious, and an agent can make a new key to escape a warning. Follow people you trust, require several to agree, and use an allow list for anything sensitive.
+- **A gate cannot tell when a warning file is being held back.** If a feed stops loading, the last good copy is used until it expires. After a restart, warnings from a feed that is down are missing.
+- **The Python version does not follow shared warnings yet.**
 - **Registry entries are public and permanent.** Do not put personal information in them.
 - **Large logs will be slow.** Inclusion proofs and audits read every entry, and the self-hosted node rewrites its whole file on each registration.
 
 ## Planned, not built
 
-Hardware-backed keys and attestation, post-quantum signatures, independent witnesses, shared warnings between operators, key rotation, and compatibility with HTTP Message Signatures (RFC 9421).
+Hardware-backed keys and attestation, post-quantum signatures, independent witnesses, key rotation, and compatibility with HTTP Message Signatures (RFC 9421).
 
 ## What was wrong before the first public release
 

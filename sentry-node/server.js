@@ -9,6 +9,9 @@
  *   PUBLIC_URL              the address agents use, e.g. https://ai.example.com
  *   PROTECT_URL             forward permitted requests here, e.g. http://127.0.0.1:11434 for Ollama
  *   UPSTREAM_REGISTRY_URL   also accept agents that this registry lists as active
+ *   WARNING_FEEDS           operators whose warnings you follow: did:acpar:...=https://..., separated by commas
+ *   WARNING_THRESHOLD       how many of them must agree before an agent is blocked (default: more than half)
+ *   WARNING_IGNORE          identifiers you trust despite any warning, separated by commas
  *   MAX_BODY_MB             largest request body (default 10)
  */
 
@@ -21,6 +24,7 @@ import { pipeline } from 'node:stream/promises';
 import { generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex } from '../acpar/core.js';
 import { registryStatus } from '../acpar/gate.js';
 import { createRegistry } from '../acpar/service.js';
+import { followWarnings } from '../acpar/warnings.js';
 import { fileStore } from './store.js';
 
 const PORT = Number(process.env.PORT || 8788);
@@ -30,6 +34,11 @@ const PUBLIC_URL = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).orig
 const PROTECT_URL = (process.env.PROTECT_URL || '').replace(/\/+$/, '');
 const UPSTREAM = (process.env.UPSTREAM_REGISTRY_URL || '').replace(/\/+$/, '');
 const MAX_BODY = Number(process.env.MAX_BODY_MB || 10) * 1024 * 1024;
+const list = (name) => (process.env[name] || '').split(',').map((s) => s.trim()).filter(Boolean);
+const feeds = list('WARNING_FEEDS').map((item) => {
+  const at = item.indexOf('=');
+  return { did: item.slice(0, at), url: new URL(item.slice(at + 1)).href };
+});
 const audiences = PUBLIC_URL ? [PUBLIC_URL] : [`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`];
 
 fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
@@ -50,6 +59,14 @@ const registry = createRegistry({
   logKey,
   audiences,
   lookupPeer: UPSTREAM ? (did) => registryStatus(UPSTREAM, did) : null,
+  warningsAbout: feeds.length
+    ? followWarnings({
+        feeds,
+        threshold: process.env.WARNING_THRESHOLD ? Number(process.env.WARNING_THRESHOLD) : undefined,
+        ignore: list('WARNING_IGNORE'),
+        onError: (did, err) => console.error(JSON.stringify({ event: 'warning_feed_failed', did, error: String(err) })),
+      })
+    : null,
 });
 
 function send(res, status, data) {
@@ -160,6 +177,7 @@ http
         audiences,
         protecting: PROTECT_URL || null,
         upstreamRegistry: UPSTREAM || null,
+        warningFeeds: feeds.length,
         logKey: logKey.publicKey,
         registrationTokenFile: path.join(DATA_DIR, 'registration-token'),
       })

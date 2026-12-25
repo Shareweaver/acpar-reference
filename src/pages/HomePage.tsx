@@ -261,8 +261,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               Self-Regulating Immune System
             </h3>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-              Our long-term goal: independent operators protecting their own servers and sharing warnings,
-              rather than top-down control. Today, each operator decides who may enter.
+              Independent operators protect their own servers and share signed warnings, rather than
+              relying on top-down control.
             </p>
           </div>
 
@@ -331,8 +331,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               },
               {
                 num: 'L4',
-                title: 'AI Immune System (Planned)',
-                body: 'Not built yet: shared warnings about misbehaving agents. Today, only the key holder can revoke an identity, and each server keeps its own allow list.',
+                title: 'AI Immune System',
+                body: 'Works today: operators share signed warnings about bad agents, and each owner decides whom to follow. No central blacklist, and no kill switch.',
               },
             ].map((layer) => (
               <div

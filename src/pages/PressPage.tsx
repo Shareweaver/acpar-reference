@@ -37,7 +37,7 @@ const COMPARISON_ROWS = [
   {
     dimension: 'Rogue Containment',
     licensing: 'Relies on centralized takedown orders and jurisdictional treaties that stall at borders.',
-    acpar: 'Local Control: Each operator blocks an agent at once. Shared warnings between operators are planned.',
+    acpar: 'Local Control: Each operator blocks an agent at once. Signed warnings can be shared between operators.',
   },
   {
     dimension: 'Accountability',
@@ -239,8 +239,8 @@ export const PressPage: React.FC<PressPageProps> = ({ navigate }) => {
             </li>
             <li className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
               <strong className="text-white">4. No Central Kill-Switch:</strong> Only the holder of a key can
-              revoke it. ShareWeaver LLC cannot switch off anyone&apos;s agent. Shared warnings between
-              operators are planned, and each operator will choose whether to act on them.
+              revoke it. ShareWeaver LLC cannot switch off anyone&apos;s agent. Operators can share signed warnings, and each one
+              chooses whether to act on them.
             </li>
           </ol>
         </section>

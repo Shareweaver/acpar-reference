@@ -5,7 +5,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { auditLog, canonicalize, generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifyTreeHead } from './core.js';
+import { auditLog, canonicalize, generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
+import { checkWarnings, REASONS, signWarnings } from './warnings.js';
 
 const HELP = `Usage: node acpar/cli.js <command>
 
@@ -16,13 +17,17 @@ const HELP = `Usage: node acpar/cli.js <command>
   request  --key agent-key.json --url URL [--method POST] [--data '...']
                                                   sign and send one request
   revoke   --key agent-key.json --registry URL    permanent, and only the key holder can do it
+  warn     --key operator-key.json --feed warnings.json --about DID --reason REASON [--days 30]
+                                                  add a warning to the file you publish
+  unwarn   --key operator-key.json --feed warnings.json --about DID
+  refresh  --key operator-key.json --feed warnings.json     sign the same list again before it expires
   audit    --registry URL [--state audit.json]    recheck the entire public log on this computer
 `;
 
 const { positionals, values: o } = parseArgs({
   allowPositionals: true,
   options: Object.fromEntries(
-    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state'].map(
+    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'feed', 'about', 'reason', 'days'].map(
       (n) => [n, { type: 'string' }]
     )
   ),
@@ -59,6 +64,24 @@ function listFiles(root) {
     .map((e) => path.join(e.parentPath, e.name))
     .map((f) => [path.relative(root, f).split(path.sep).join('/'), f])
     .sort(([a], [b]) => (a < b ? -1 : 1));
+}
+
+async function editFeed(change) {
+  const key = await readKey();
+  const file = need('feed');
+  let list = [];
+  if (fs.existsSync(file)) {
+    const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+    // An expired list may still be renewed, but only if it really is yours.
+    if (old.payload?.exp < Date.now() / 1000 ? !(await verifySignature(key.publicKey, old)) : !(await checkWarnings(old, key.did))) {
+      stop('That file was not signed by this key.');
+    }
+    list = old.payload.list;
+  }
+  const signed = await signWarnings(key, change(list), { days: Number(o.days || 30) });
+  fs.writeFileSync(file, `${canonicalize(signed)}\n`);
+  const until = new Date(signed.payload.exp * 1000).toISOString().slice(0, 10);
+  console.log(`${signed.payload.list.length} warning(s), valid until ${until}. Publish ${file}, for example on your website or GitHub.`);
 }
 
 const commands = {
@@ -109,6 +132,19 @@ const commands = {
     process.stdout.write(Buffer.from(await res.arrayBuffer()));
     if (!res.ok) process.exitCode = 1;
   },
+
+  warn: () =>
+    editFeed((list) => {
+      if (!REASONS.includes(need('reason'))) stop(`--reason must be one of: ${REASONS.join(', ')}`);
+      const entry = { about: need('about'), reason: o.reason, since: Math.floor(Date.now() / 1000) };
+      return [...list.filter((w) => w.about !== o.about), entry];
+    }),
+  unwarn: () =>
+    editFeed((list) => {
+      if (!list.some((w) => w.about === need('about'))) stop('There is no warning about that identifier.');
+      return list.filter((w) => w.about !== o.about);
+    }),
+  refresh: () => editFeed((list) => list),
 
   async audit() {
     const state = o.state && fs.existsSync(o.state) ? JSON.parse(fs.readFileSync(o.state, 'utf8')) : null;

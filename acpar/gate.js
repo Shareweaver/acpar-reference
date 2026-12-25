@@ -11,6 +11,7 @@
  */
 
 import { AcparError, checkRequest, memoryNonceStore, PROOF_HEADER, sha256Hex } from './core.js';
+import { warningMessage } from './warnings.js';
 
 /** Asks a registry for one status. Any problem counts as "not active". */
 export async function registryStatus(registry, did) {
@@ -33,14 +34,24 @@ export async function registryStatus(registry, did) {
  *   registry: 'https'  any identifier that registry lists as active
  *   anyValidKey: true  any correctly signed request, when you only need a stable identity
  *
+ * warningsAbout: optional, from followWarnings() in warnings.js. Blocks agents that operators
+ * you follow have warned about.
+ *
  * claimNonce: replace this if you run more than one process, so replays are caught across all.
  */
-export function createGate({ audience, allow, registry, anyValidKey, claimNonce = memoryNonceStore() }) {
+export function createGate({ audience, allow, registry, anyValidKey, warningsAbout, claimNonce = memoryNonceStore() }) {
   if (!audience) throw new Error('createGate needs an audience, such as https://api.example.com');
   if ([allow, registry, anyValidKey].filter(Boolean).length !== 1) {
     throw new Error('createGate needs exactly one of: allow, registry, anyValidKey.');
   }
   const cache = new Map();
+
+  async function permit(did) {
+    if (!(await permitted(did))) return false;
+    const found = await warningsAbout?.(did);
+    if (found) throw new AcparError(warningMessage(found));
+    return true;
+  }
 
   async function permitted(did) {
     if (allow) return allow.includes(did);
@@ -64,7 +75,7 @@ export function createGate({ audience, allow, registry, anyValidKey, claimNonce 
           path: url.pathname + url.search,
           bodySha256: await sha256Hex(new Uint8Array(await request.clone().arrayBuffer())),
         },
-        { permit: permitted, claimNonce }
+        { permit, claimNonce }
       );
       return { ok: true, decision: 'ALLOW', did };
     } catch (err) {

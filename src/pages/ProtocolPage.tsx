@@ -292,8 +292,8 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
                 <span>Every server owner sets their own rules. Only a key&apos;s holder can revoke it, so we have no kill-switch.</span>
               </li>
               <li className="flex gap-2.5">
-                <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold uppercase text-amber-300">Planned</span>
-                <span>Shared warnings about misbehaving agents, which each owner can choose to follow or ignore.</span>
+                <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold uppercase text-emerald-400">Today</span>
+                <span>Operators can publish signed warnings about bad agents. Each owner chooses whom to follow and how many must agree, and can overrule any warning.</span>
               </li>
             </ul>
           </article>
@@ -424,7 +424,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               problem:
                 'An automated sentinel agent misreads a harmless traffic spike as rogue behavior and cuts off a business’s operations.',
               mitigation:
-                'Today: nobody but the key holder can revoke an identity. Planned for any shared warnings: a graduated response tier (Rate-Limit / Throttle → Quarantine Warning → Temporary Suspension → Hard Revocation) paired with a fast, cryptographically signed appeal and re-attestation path.',
+                'Today: nobody but the key holder can revoke an identity. Shared warnings expire, can be withdrawn, need several operators to agree by default, and can be overruled by each owner. Planned: a graduated response tier (Rate-Limit / Throttle → Quarantine Warning → Temporary Suspension → Hard Revocation) paired with a fast, cryptographically signed appeal and re-attestation path.',
             },
             {
               num: '03',
