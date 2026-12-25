@@ -167,7 +167,7 @@ export function openPush({ dir, phones, retrySeconds = RETRY_SECONDS }) {
     off: (phone) => write(read().filter((s) => s.phone !== phone)),
     async test(phone) {
       const s = read().find((x) => x.phone === phone);
-      return s ? deliver(s, { title: 'Test from your AI server', body: 'Alerts work on this phone.' }, 300) : { result: 'gone' };
+      return s ? deliver(s, { title: 'Important alert from your AI server (test)', body: 'Nothing is wrong. Notifications work on this phone.' }, 300) : { result: 'gone' };
     },
   };
 }

@@ -178,20 +178,20 @@ const recent = ownerPage ? openAlerts(DATA_DIR) : null;
  * that address gets if it should learn less. An alert that repeats waits until `gap` has passed.
  */
 const NOTICE_GAP = 30_000;
-const notices = new Map(); // text -> when it may be sent again
-function notify(text, { title = 'Your AI server', outside = text, ttl = 86_400, gap = NOTICE_GAP } = {}) {
-  const free = notices.get(text) || 0;
+const notices = new Map(); // key -> when it may be sent again
+function notify(text, { title = 'Your AI server', outside = text, ttl = 86_400, gap = NOTICE_GAP, key = text } = {}) {
+  const free = notices.get(key) || 0;
   if (free === Infinity) return; // One is already on its way, and it covers this too.
   const wait = free - Date.now();
   if (wait > 0) {
-    notices.set(text, Infinity);
+    notices.set(key, Infinity);
     setTimeout(() => {
-      notices.delete(text);
-      notify(text, { title, outside, ttl, gap });
+      notices.delete(key);
+      notify(text, { title, outside, ttl, gap, key });
     }, wait).unref();
     return;
   }
-  notices.set(text, Date.now() + gap);
+  notices.set(key, Date.now() + gap);
   push?.send({ title, body: text }, { ttl });
   if (!notifyUrl) return;
   fetch(notifyUrl, { method: 'POST', body: outside, redirect: 'manual', signal: AbortSignal.timeout(5000) })
@@ -418,7 +418,8 @@ async function guardAlert(res, json) {
   tell({ title, about: clean(p.subject), advice });
   if (!notifyUrl && !push?.any()) return send(res, 200, { ok: true, outcome: 'no-phone' });
   if (severity !== 'low') {
-    notify(title, { title: severity === 'high' ? 'Danger on your AI server' : 'Your AI server', outside: 'ACPAR Guard found something. Open the owner page of your ACPAR gate.', gap: ALERT_GAP });
+    // Calm words on purpose: Chrome on Android hides notifications that read like a scam. The page says what was found.
+    notify('Open your server page to read it.', { title: severity === 'high' ? 'Important alert from your AI server' : 'New alert from your AI server', key: title, outside: 'ACPAR Guard found something. Open the owner page of your ACPAR gate.', gap: ALERT_GAP });
   }
   return send(res, 200, { ok: true, outcome: 'passed-on' });
 }

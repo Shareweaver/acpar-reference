@@ -240,7 +240,7 @@ function showPopUps(push) {
   const blocked = canAlert && Notification.permission === 'denied';
   const on = push.on && canAlert && !blocked;
   $('pop-ups-text').textContent = on
-    ? 'On. This device gets a notification when an agent needs your OK or your server sees a danger.'
+    ? 'On. This device gets a notification when an agent needs your OK or your server sees a danger.' + (/Android/.test(navigator.userAgent) ? ' Chrome may hide it with a warning about possible spam. Send yourself a test. If you see that warning, tap Show notification, then Always show or Always allow.' : '')
     : blocked
       ? 'Notifications are blocked for this page. A private or incognito tab always blocks them, so use a normal tab. ' + (/Android/.test(navigator.userAgent)
         ? 'In Chrome, tap the three dots at the top, then Settings, Site settings, Notifications. Under Blocked, tap ' + location.hostname + ' and choose Allow. This is not the setting called "Pop-ups and redirects". Then come back here.'

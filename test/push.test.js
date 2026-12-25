@@ -224,7 +224,7 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
     return p && { ...phone.open(p.body).notification, headers: p.headers };
   }, what);
   const first = await arrived('the test');
-  assert.equal(first.title, 'Test from your AI server');
+  assert.equal(first.title, 'Important alert from your AI server (test)');
   checkToken(first.headers.authorization, 'https://web.push.apple.com', push.key);
 
   // A test that waits, so that the owner can lock the phone. Two taps send one.
@@ -232,7 +232,7 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
   assert.equal((await call('alerts-test', { later: true }, session)).ok, true);
   assert.equal(pushed.length, 0, 'it waits');
   await new Promise((r) => setTimeout(r, 21_000));
-  assert.equal((await arrived('the later test')).title, 'Test from your AI server');
+  assert.equal((await arrived('the later test')).title, 'Important alert from your AI server (test)');
   assert.equal(pushed.length, 0, 'only one was sent');
 
   // An agent asks for permission.
@@ -248,9 +248,10 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
   models['zzvitals-beacon:latest'] = 'ccc';
   assert.deepEqual((await look()).notes, []);
   const danger = await arrived('the danger');
-  assert.equal(danger.title, 'Danger on your AI server');
-  assert.equal(danger.body, 'A model name looks like one left by an intruder');
+  assert.equal(danger.title, 'Important alert from your AI server');
+  assert.equal(danger.body, 'Open your server page to read it.');
   const { alerts } = await call('waiting', {}, session);
+  assert.equal(alerts[0].title, 'A model name looks like one left by an intruder');
   assert.equal(alerts[0].about, 'zzvitals-beacon:latest');
   assert.match(alerts[0].advice, /take it off the internet/);
 

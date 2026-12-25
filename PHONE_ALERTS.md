@@ -2,7 +2,7 @@
 
 A small app for your phone that comes from your own server. It sends a notification when an agent needs your OK or something looks dangerous, and it lets you act from wherever you are.
 
-There is no app store, no account with us, and no server of ours in between. **It is a first version, with no independent audit.** It has been tried on one Android phone, where signing in, saying yes and saying no worked. Notifications on its locked screen are still being checked. It has not been tried on an iPhone.
+There is no app store, no account with us, and no server of ours in between. **It is a first version, with no independent audit.** It has been tried on one Android phone, where signing in, saying yes and saying no worked. Its notifications beeped once silent mode was off and Chrome's spam warning was answered. It has not been tried on an iPhone.
 
 ## What you can do from the phone
 
@@ -41,6 +41,13 @@ acpar phone --address https://my-pc.tail1234.ts.net --ask /api/pull,/api/delete
 Type the code, sign in, and tap **Turn on notifications**. Then tap **Send me a test**.
 
 **Use a normal tab.** Private and incognito tabs always block notifications. If they are still blocked on Android, open Chrome's three dots, then **Settings**, **Site settings**, **Notifications**, and allow the page there. The setting called "Pop-ups and redirects" is something else.
+
+**On Android, tell Chrome to trust your server.** Chrome reads each notification on the phone and hides the ones it takes for spam behind a warning. This happened to ours in our own test, and it could hide a real danger. Tap **Send me a test** and swipe down from the top. If you see a warning about possible spam:
+
+- Tap **Show notification**, then **Always show** or **Always allow**. If Chrome also asks, mark it as safe.
+- Do not tap **Unsubscribe**. That turns the alerts off.
+
+If no warning comes now, one can still come later, so do the same then. Chrome may also take the permission away from pages you rarely open. It tells you when it does. Open your server page now and then, and check that notifications still say **On**.
 
 **Check that you would notice an alert.** Tap **Send one in 20 seconds**, lock the phone, and see what happens. **This page cannot override your phone's own settings.** If you keep the phone silent and dark for notifications, a danger alert is silent and dark too, and you find it only when you look. Names differ by brand, so search your phone's settings for these words:
 
@@ -82,7 +89,7 @@ Notifications travel through the company that made the phone's browser: Apple, G
 | Apple, Google, Mozilla or Microsoft | that your server's internet address sent your phone a message, when, how long to keep trying, and that ACPAR sent it | what it says. It is encrypted for your phone, and always the same length |
 | Tailscale | your account, your devices, and when they connect | what passes between them |
 | Us | nothing | |
-| Someone looking at your locked phone | a short fixed sentence, such as "Danger on your AI server" | names, or what was asked. Those appear only after you sign in |
+| Someone looking at your locked phone | a short fixed sentence, such as "Important alert from your AI server" | names, or what was asked. Those appear only after you sign in |
 
 Alerts work even when Tailscale is off on the phone. Opening the page needs it on.
 
