@@ -1,0 +1,123 @@
+# Runs the public install command the way a new user would, with a real Ollama and a small model.
+# It downloads what is on the main branch now, not the code of the branch it runs on.
+name: Try the installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [try-installer]
+
+permissions:
+  contents: read
+
+env:
+  MODEL: smollm2:135m
+
+jobs:
+  unix:
+    name: ${{ matrix.os }}, ${{ matrix.node }} Node.js
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, ubuntu-24.04-arm]
+        node: [with, without]
+    steps:
+      - name: Install Ollama and a small model
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then brew install --quiet ollama; else curl -fsSL https://ollama.com/install.sh | sh; fi
+          curl -fs http://127.0.0.1:11434/ || (nohup ollama serve > ollama.log 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/ && break; sleep 1; done
+          ollama pull "$MODEL"
+      - name: Take Node.js away, as on a new computer
+        if: matrix.node == 'without'
+        run: |
+          for _ in 1 2 3 4 5; do n=$(command -v node) && sudo mv "$n" "$n.away" || break; hash -r; done
+          ! command -v node
+      - name: Run the public install command
+        run: |
+          sw_vers 2>/dev/null || cat /etc/os-release
+          uname -m
+          curl -fsSL https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.sh | sh
+      - name: Start it, check it and ask the model something
+        run: |
+          acpar="$HOME/.local/bin/acpar"
+          "$acpar" start > acpar.log 2>&1 &
+          for _ in $(seq 30); do grep -q "Ctrl+C" acpar.log && break; sleep 1; done
+          cat acpar.log
+          "$acpar" check
+          curl -fsS http://127.0.0.1:11435/v1/chat/completions -H 'Content-Type: application/json' \
+            -d "{\"model\":\"$MODEL\",\"max_tokens\":20,\"messages\":[{\"role\":\"user\",\"content\":\"Say hello\"}]}"
+          echo
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/v1/models)" = 403
+          echo "A request without a key was refused."
+      - name: Add, list and remove an agent, then update
+        run: |
+          acpar="$HOME/.local/bin/acpar"
+          "$acpar" add my-agent > /dev/null
+          "$acpar" list | grep my-agent
+          "$acpar" remove my-agent
+          before=$(cat "$HOME/.acpar/settings.json")
+          curl -fsSL https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.sh | sh
+          test "$before" = "$(cat "$HOME/.acpar/settings.json")"
+          echo "The settings are the same after an update."
+
+  windows:
+    name: ${{ matrix.os }}, ${{ matrix.node }} Node.js
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-2025]
+        node: [with, without]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Install Ollama and a small model
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $setup = Join-Path $env:RUNNER_TEMP 'OllamaSetup.exe'
+          Invoke-WebRequest -UseBasicParsing https://ollama.com/download/OllamaSetup.exe -OutFile $setup
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          $ollama = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
+          foreach ($i in 1..120) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:11434/ | Out-Null; break } catch { Start-Sleep 2 }
+          }
+          Invoke-RestMethod -Method Post http://127.0.0.1:11434/api/pull -Body (@{ model = $env:MODEL; stream = $false } | ConvertTo-Json) -TimeoutSec 300
+      - name: Take Node.js away, as on a new computer
+        if: matrix.node == 'without'
+        run: |
+          $clean = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }) -join ';'
+          "PATH=$clean" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Run the public install command, start it, check it and ask the model something
+        run: |
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          "PowerShell $($PSVersionTable.PSVersion)"
+          if (Get-Command node -ErrorAction SilentlyContinue) { "Node.js $(node --version)" } else { 'No Node.js' }
+          irm https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.ps1 | iex
+          Get-Command acpar | Format-List Source
+          Start-Process cmd.exe -ArgumentList '/c', 'acpar start > acpar.log 2>&1' -WindowStyle Hidden
+          foreach ($i in 1..30) { Start-Sleep 1; if ((Get-Content acpar.log -Raw -ErrorAction SilentlyContinue) -match 'Ctrl\+C') { break } }
+          Get-Content acpar.log
+          acpar check
+          if ($LASTEXITCODE -ne 0) { throw 'acpar check failed' }
+          $body = @{ model = $env:MODEL; max_tokens = 20; messages = @(@{ role = 'user'; content = 'Say hello' }) } | ConvertTo-Json -Depth 4
+          (Invoke-RestMethod -Method Post http://127.0.0.1:11435/v1/chat/completions -ContentType 'application/json' -Body $body).choices[0].message.content
+          $code = curl.exe -s -o NUL -w '%{http_code}' http://127.0.0.1:8788/v1/models
+          if ($code -ne '403') { throw "A request without a key got $code" }
+          'A request without a key was refused.'
+          acpar add my-agent | Out-Null
+          acpar list
+          acpar remove my-agent
+          $before = Get-Content "$HOME\.acpar\settings.json" -Raw
+          irm https://raw.githubusercontent.com/shareweaver/acpar-reference/main/install.ps1 | iex
+          if ($before -ne (Get-Content "$HOME\.acpar\settings.json" -Raw)) { throw 'The settings changed in the update' }
+          'The settings are the same after an update.'
+      - name: Is the command there in a new window?
+        run: |
+          $own = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($own -split ';') -notcontains "$HOME\.acpar\bin") { throw "Not in the user's Path" }
+          'Yes.'
