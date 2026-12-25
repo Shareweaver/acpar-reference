@@ -133,6 +133,10 @@ html.easy-read pre code {
 
 /* Ink-Friendly Print / Save-as-PDF Styles for the E-Book & Pages */
 @media print {
+  :root {
+    color-scheme: light;
+  }
+
   @page {
     margin: 0.65in;
   }
@@ -148,7 +152,7 @@ html.easy-read pre code {
   main,
   section,
   article,
-  div {
+  main * {
     background: #ffffff !important;
     color: #0f172a !important;
     box-shadow: none !important;
@@ -158,8 +162,18 @@ html.easy-read pre code {
   .glass-panel,
   .print-card {
     border: 1px solid #cbd5e1 !important;
-    background: #ffffff !important;
+  }
+
+  .print-card:not(article),
+  tr,
+  blockquote {
     break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
   }
 
   .print-break-before {
