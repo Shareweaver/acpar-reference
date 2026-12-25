@@ -2,7 +2,7 @@
 
 ## Patent status
 
-The **ACPAR (Agentic Cryptographic Provenance & Attestation Registry)** protocol and **"Sentry at the Gate"** fail-closed perimeter verification architecture are **U.S. Patent Pending** (U.S. Provisional Patent Application No. `64/229,326`, filed December 24, 2026, by ShareWeaver LLC).
+The **ACPAR (Autonomous Cryptographic Protocol for Agent Registration)** protocol and **"Sentry at the Gate"** fail-closed perimeter verification architecture are **U.S. Patent Pending** (U.S. Provisional Patent Application No. `64/229,326`, filed December 24, 2026, by ShareWeaver LLC).
 
 ## Free for everyone
 
