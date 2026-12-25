@@ -365,5 +365,5 @@ test('with the real gate and guard: asks, holds and dangers reach the phone, det
   assert.equal((await report.json()).outcome, 'on-hold');
 
   assert.equal((await call('alerts-off', {}, session)).ok, true);
-  assert.match((await call('alerts-test', {}, session)).error, /Alerts are off/);
+  assert.match((await call('alerts-test', {}, session)).error, /Notifications are off/);
 });

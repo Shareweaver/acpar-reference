@@ -1,6 +1,6 @@
 # Your AI server on your phone
 
-A small app for your phone that comes from your own server. It pops up when an agent needs your OK or something looks dangerous, and it lets you act from wherever you are.
+A small app for your phone that comes from your own server. It sends a notification when an agent needs your OK or something looks dangerous, and it lets you act from wherever you are.
 
 There is no app store, no account with us, and no server of ours in between. **It is a first version. It has not been tried on a real phone yet, and has had no independent audit.**
 
@@ -38,7 +38,9 @@ acpar phone --address https://my-pc.tail1234.ts.net --ask /api/pull,/api/delete
 - **iPhone or iPad:** open the address in Safari, tap **Share**, then **Add to Home Screen**, and open it from there. Alerts work only that way.
 - **Android:** open the address in Chrome itself. A link tapped in another app opens inside that app. There, tap the three dots and choose **Open in Chrome** first. In Chrome, the question about notifications can be small and near the web address. In its menu, choose **Add to Home screen**.
 
-Type the code, sign in, and tap **Turn on alerts on this device**. Then tap **Send me a test**.
+Type the code, sign in, and tap **Turn on notifications**. Then tap **Send me a test**.
+
+If they are blocked on Android, open Chrome's three dots, then **Settings**, **Site settings**, **Notifications**, and allow the page there. The setting called "Pop-ups and redirects" is something else.
 
 **4. Let the guard warn you too (recommended).** Without [ACPAR Guard](guard/README.md) you hear about agents that ask and agents that were shut out. With it you also hear about planted models, changed system files and an AI server left open. See [Get its alerts on your phone](guard/README.md#get-its-alerts-on-your-phone). With the `acpar` command, `GUARDS` goes into the `"gate"` part of `settings.json`.
 
@@ -66,7 +68,7 @@ You do not need this on your main phone. An old one in a drawer can watch the se
 
 ## Who sees what
 
-Pop-ups on a phone travel through the company that made the phone's browser: Apple, Google, Mozilla or Microsoft. This is what each party learns:
+Notifications travel through the company that made the phone's browser: Apple, Google, Mozilla or Microsoft. This is what each party learns:
 
 | Who | Sees | Does not see |
 | --- | --- | --- |

@@ -364,7 +364,7 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, push 
       if (push && call === 'alerts-off') return push.off(phone), send(200, { ok: true });
       if (push && call === 'alerts-test') {
         const { result, why } = await push.test(phone);
-        if (result === 'gone') fail('Alerts are off on this phone. Turn them on again.');
+        if (result === 'gone') fail('Notifications are off on this phone. Turn them on again.');
         if (result !== 'ok') fail(`The test could not be sent (${why}). Check that the server can reach the internet.`);
         return send(200, { ok: true });
       }

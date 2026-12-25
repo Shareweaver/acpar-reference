@@ -63,7 +63,7 @@ const SOURCE_FILES = [
   { name: 'sentry-node/immune.js', desc: 'Puts agents that break the rules on hold, and counts signed reports about them.' },
   { name: 'sentry-node/owner.js', desc: 'Makes risky requests wait for your OK, signed on your phone or another device.' },
   { name: 'sentry-node/owner-page.html', desc: 'The page on that device, where you say yes or no.' },
-  { name: 'sentry-node/owner-worker.js', desc: 'Shows a pop-up on that device when a message arrives.' },
+  { name: 'sentry-node/owner-worker.js', desc: 'Shows a notification on that device when a message arrives.' },
   { name: 'sentry-node/push.js', desc: 'Encrypts alerts for your phone and hands them to its maker for delivery.' },
   { name: 'sentry-node/commands.js', desc: 'The short, fixed list of things you can do to your server from your phone.' },
   { name: 'sentry-node/store.js', desc: 'File storage for the self-hosted gate.' },

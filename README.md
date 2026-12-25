@@ -184,7 +184,7 @@ Two optional features of the self-hosted gate, modeled on [NIST's design tenets 
 
 The gate decides who gets in. [ACPAR Guard](guard/README.md) keeps watching afterwards. It looks for planted or swapped models, an Ollama that others can reach, changed system files, and agents that behave badly. It tells you in plain words, and can ask the gate to put an agent on hold. It is a watchdog, not a virus scanner, and its page says what it misses.
 
-[Phone alerts](PHONE_ALERTS.md) send a pop-up to your phone when an agent needs your OK or something looks dangerous, and let you answer from there.
+[Phone alerts](PHONE_ALERTS.md) send a notification to your phone when an agent needs your OK or something looks dangerous, and let you answer from there.
 
 ## Don't trust us
 

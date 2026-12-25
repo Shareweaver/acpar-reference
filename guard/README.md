@@ -34,7 +34,7 @@ To let the guard stop an agent, put its identifier in the gate's `GUARDS` settin
 
 ## Get its alerts on your phone
 
-Set up the [phone page](../PHONE_ALERTS.md), put the guard's identifier in the gate's `GUARDS` setting, and set `"phone": true` in `guard-data/config.json`. The guard gives each new alert to your own gate, which sends a pop-up. Small things are only listed on the page. If the gate is down, the guard keeps trying for a day.
+Set up the [phone page](../PHONE_ALERTS.md), put the guard's identifier in the gate's `GUARDS` setting, and set `"phone": true` in `guard-data/config.json`. The guard gives each new alert to your own gate, which sends a notification. Small things are only listed on the page. If the gate is down, the guard keeps trying for a day.
 
 ## What it looks for
 
