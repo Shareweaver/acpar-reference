@@ -166,6 +166,18 @@ test('disguised paths are read the way the AI server reads them', () => {
   }
 });
 
+test('what the owner approved is not held against an agent, but pestering the owner is noticed', () => {
+  const run = (entries) => checkEntries(entries.map((e) => JSON.stringify(e)), { agents: new Map(), strangers: {} }, BUILT_IN).map((f) => f.code);
+  const time = '2026-12-25T10:00:30.000Z';
+  assert.deepEqual(run([allow('did:x', { path: '/api/pull', approval: { id: 'a' } })]), []);
+  assert.deepEqual(run([allow('did:x', { path: '/api/pull', approval: { id: 'a' } }), allow('did:x', { path: '/api/delete' })]), ['agent-admin']);
+  const no = (code) => Array.from({ length: 5 }, () => ({ ...allow('did:x', { path: '/api/pull', code, time }), decision: 'BLOCK' }));
+  assert.deepEqual(run(no('owner-said-no')), ['agent-pushy']);
+  assert.deepEqual(run(no('owner-said-no').slice(1)), []);
+  assert.deepEqual(run(no('waiting-for-owner')), []);
+  assert.equal(HOLDS.includes('agent-pushy'), false);
+});
+
 test('a rule update cannot create a new way to be put on hold', () => {
   const rules = checkRules({ ...BUILT_IN, version: 2, probePaths: [...BUILT_IN.probePaths, '/newtrick'] });
   const codesFor = (path, code) =>

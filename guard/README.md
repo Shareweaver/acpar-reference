@@ -43,7 +43,8 @@ To let the guard stop an agent, put its identifier in the gate's `GUARDS` settin
 | Changes to files intruders use to get back in | fingerprints, never the contents | |
 | The gate's record being cut or rewritten | compares with what it read before | |
 | An agent asking for passwords or keys | its own signed requests | yes |
-| An agent adding, copying or deleting models | its own signed requests | yes |
+| An agent adding, copying or deleting models without your approval | its own signed requests | yes |
+| An agent asking again and again for things you refused | its own signed requests | |
 | An agent asking for something unusual or unreadable | its own signed requests | |
 | An agent flooding the server, or carrying on after being told to slow down | its own signed requests | yes |
 | An agent far busier than its own habit | compares with its busiest normal hour, after 24 active hours | |
@@ -62,7 +63,7 @@ The names of planted models come from [Rapid7's study of exposed Ollama servers]
 - **Whether the internet can reach you.** It tests your own network addresses only.
 - **Anything between two looks.** It looks once a minute.
 
-It lists whatever it could not check. Tested on Linux with a real Ollama. Windows and Mac are untested, and it does not run in Docker yet.
+It lists whatever it could not check. Tested on Linux with a real Ollama. On Windows 10 it runs and passes its own tests, but has not been tried with a real Ollama there. Mac is untested, and it does not run in Docker yet.
 
 ## How it avoids becoming the problem
 

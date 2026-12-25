@@ -22,6 +22,7 @@ export const ALERTS = {
   'agent-admin': ['high', 'An agent used a command that changes your models', 'If this agent should be able to, add it to "adminAgents". If not, set ALLOW_PATHS on the gate.'],
   'agent-flood': ['high', 'An agent is flooding your server', 'It is far above the limit. Remove it from the gate if you do not know why.'],
   'agent-snoop': ['high', 'An agent asked your server for passwords or keys', 'The gate refused, but an honest agent has no reason to ask. It may have been tricked or taken over.'],
+  'agent-pushy': ['medium', 'An agent keeps asking for things you said no to', 'It may be hoping you tap yes by mistake. If you do not trust it, remove it from the gate.'],
   'agent-odd-path': ['medium', 'An agent asked for something unusual', 'Ask its owner why. Your evidence record shows the exact address it asked for.'],
   'gate-hold': ['medium', 'The gate put an agent on hold', 'See why with "node acpar/cli.js blocked". Only you can let it back in early, with "release".'],
   'agent-busy': ['medium', 'An agent is sending many requests', 'This may be normal for a busy app.'],
@@ -159,7 +160,7 @@ export function checkEntries(lines, memory, rules, { adminAgents = [], accepted 
 
     const minute = Math.floor(time / 60_000);
     const hour = Math.floor(time / 3_600_000);
-    const a = agents.get(signer) || { minute, inMinute: 0, hour, inHour: 0, over: 0, hours: 0, peak: 0 };
+    const a = agents.get(signer) || { minute, inMinute: 0, hour, inHour: 0, over: 0, pushy: 0, hours: 0, peak: 0 };
     agents.delete(signer); // Put back at the end, so the first entry is always the longest unseen.
     agents.set(signer, a);
     const learned = accepted.get(`agent-unusual|${signer}`)?.value || 0;
@@ -168,12 +169,13 @@ export function checkEntries(lines, memory, rules, { adminAgents = [], accepted 
       a.hours++;
       // An hour that raised an alert is not learned as normal unless the owner accepted it.
       if (a.hours <= 24 || a.inHour <= limit) a.peak = Math.max(a.peak, a.inHour);
-      Object.assign(a, { hour, inHour: 0, over: 0 });
+      Object.assign(a, { hour, inHour: 0, over: 0, pushy: 0 });
     }
     if (a.minute !== minute) Object.assign(a, { minute, inMinute: 0 });
     if (e.decision === 'BLOCK') {
       // Carrying on for minutes after being told to slow down is not a busy app, it is a runaway.
       if (e.code === 'too-many' && ++a.over > rules.holdPerMinute) add('agent-flood', signer, time);
+      if (['owner-said-no', 'asked-too-soon'].includes(e.code) && ++a.pushy >= 5) add('agent-pushy', signer, time);
       if (['path-not-open', 'outside-mandate'].includes(e.code)) {
         // Only words that came with the guard can lead to a hold. Words from an update can only alert.
         const known = rules.probePaths.filter((w) => BUILT_IN.probePaths.includes(w));
@@ -188,8 +190,9 @@ export function checkEntries(lines, memory, rules, { adminAgents = [], accepted 
     if (a.inMinute > rules.holdPerMinute) add('agent-flood', signer, time);
     else if (a.inMinute > rules.alertPerMinute) add('agent-busy', signer, time);
     if (a.hours > 24 && a.inHour > limit) add('agent-unusual', signer, time, a.inHour);
+    // The gate writes `approval` when the owner said yes to this very request.
     if (!path) add('agent-odd-path', signer, time);
-    else if (ADMIN_PATH.test(path) && !adminAgents.includes(signer)) add('agent-admin', signer, time);
+    else if (ADMIN_PATH.test(path) && !e.approval && !adminAgents.includes(signer)) add('agent-admin', signer, time);
   }
   while (agents.size > 5000) agents.delete(agents.keys().next().value);
   return [...new Map(found.map((f) => [f.key, f])).values()];
