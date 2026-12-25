@@ -112,8 +112,32 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
           </p>
         </section>
 
+        <section id="android-app">
+          <h2 className="font-display text-xl font-semibold text-white">5. The ACPAR Android App</h2>
+          <p className="mt-2.5">
+            We collect no data through the app and share none. It has no account with us, no ads and
+            no trackers.
+          </p>
+          <ul className="mt-2.5 list-disc space-y-1.5 pl-5">
+            <li>
+              It keeps the address of your own server that you type, whether you switched on its
+              warning, and how often that server did not answer. This stays on your phone. Removing
+              the app deletes it.
+            </li>
+            <li>
+              It contacts only the address you typed, over an encrypted connection, to see whether
+              your server answers.
+            </li>
+            <li>
+              Your server&apos;s page, the setup guide and the demo open in your browser. The setup
+              guide is on GitHub, which has its own privacy policy. The demo is a page of this
+              website, so section 3 applies to it. What you do in the demo stays in your browser.
+            </li>
+          </ul>
+        </section>
+
         <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
-          <h2 className="font-display text-lg font-semibold text-white">5. Privacy Contact</h2>
+          <h2 className="font-display text-lg font-semibold text-white">6. Privacy Contact</h2>
           <p className="mt-2">
             <strong className="text-white">{CORPORATE_INFO.entity}</strong> ({CORPORATE_INFO.entityType})
             <br />
