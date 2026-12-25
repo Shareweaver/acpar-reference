@@ -46,7 +46,7 @@ node acpar/cli.js phones --data data        # lists your devices. --remove ID ta
 
 - **Each yes is signed by a passkey** after your device checks your face, fingerprint or PIN. It covers one exact request from one agent, once, within 15 minutes. The signature is kept in the evidence record.
 - **No answer means no.** An agent has one question open at a time. After a no, or no answer, it must wait 10 minutes.
-- **What you cannot read, you cannot approve.** Requests over 20,000 bytes or not plain text are refused, and hidden characters are spelled out.
+- **What you cannot read, you cannot approve.** Requests over 20,000 bytes or not plain text are refused, and hidden characters are spelled out. You do not see the headers, so ones that could change the request are refused, and only its type, `Accept` and `User-Agent` are passed on. The AI server gets no password header with an approved request.
 - **The page can also stop every agent at once.** Letting them back in needs the server.
 - `NOTIFY_URL` sends a short, fixed message when something is waiting, or when the gate put an agent on hold. It never says which agent or what it asked. Whoever runs that address learns that something happened, and when.
 

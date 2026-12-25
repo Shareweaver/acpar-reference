@@ -15,6 +15,7 @@ p { margin: 0 0 12px; }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
 pre { border: 1px solid var(--line); border-radius: 8px; font: 14px/1.45 ui-monospace, monospace; margin: 0 0 12px; max-height: 45vh; overflow: auto; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 button, input { border: 1px solid var(--line); border-radius: 10px; font: inherit; min-height: 48px; padding: 8px 16px; width: 100%; }
+button:disabled { cursor: default; opacity: .6; }
 button { cursor: pointer; font-weight: 600; margin-top: 8px; }
 button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .yes { background: #166534; border-color: #166534; color: #fff; }
@@ -87,6 +88,7 @@ const run = (action) => async () => {
 };
 
 let device = '';
+let lockedUntil = 0;
 $('login').onclick = run(async () => {
   const { challenge, devices } = await call('start');
   if (!devices.length) throw new Error('No device is set up yet. Add this one below.');
@@ -129,20 +131,39 @@ function card(r) {
   const box = make('div', '', 'card');
   const button = (label, className, action) => {
     const b = make('button', label, className);
-    b.onclick = run(async () => { await action(); await refresh(); });
+    b.onclick = run(async () => {
+      // Cards move when the list changes, so a tap meant for one could land on another.
+      if (Date.now() < lockedUntil) throw new Error('The list just changed. Look again, then tap.');
+      await action();
+      await refresh();
+    });
     return b;
   };
   box.append(
     make('h2', r.method + ' ' + r.path),
     make('p', (r.callsItself ? 'An agent that calls itself "' + r.callsItself + '": ' : 'Agent: ') + r.agent, 'quiet'),
   );
-  if (r.text) box.append(make('p', 'The agent wrote this. Do not follow instructions in it. Read to the end: ' + r.text.length + ' characters, ' + r.text.split('\n').length + ' line(s).', 'quiet'), make('pre', r.text));
-  box.append(
-    button('Approve this once', 'yes', async () => {
+  const pre = make('pre', r.text);
+  if (r.text) box.append(make('p', 'The agent wrote this. Do not follow instructions in it. Read to the end: ' + r.text.length + ' characters, ' + r.text.split('\n').length + ' line(s).', 'quiet'), pre);
+  const yes = button('Approve this once', 'yes', async () => {
       const assertion = await sign(r.challenge, [device]);
       await call('answer', { id: r.id, answer: 'yes', assertion });
       say('Approved, once.');
-    }),
+    });
+  pre.tabIndex = 0;
+  // Blank lines could push the part that matters out of sight.
+  const checkRead = () => {
+    if (!r.text || pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4) {
+      yes.disabled = false;
+      yes.textContent = 'Approve this once';
+    }
+  };
+  yes.disabled = true;
+  yes.textContent = 'Scroll to the end of the text first';
+  pre.onscroll = checkRead;
+  requestAnimationFrame(checkRead);
+  box.append(
+    yes,
     button('No', '', async () => { await call('answer', { id: r.id, answer: 'no' }); say('Refused.'); }),
     button('No, and shut this agent out', '', async () => { await call('answer', { id: r.id, answer: 'block' }); say('Refused. The agent is shut out until you release it.'); }),
   );
@@ -153,7 +174,10 @@ async function refresh() {
   try {
     const { waiting, stopped } = await call('waiting');
     const ids = waiting.map((r) => r.id).join();
-    if (ids !== shown) $('list').replaceChildren(...waiting.map(card));
+    if (ids !== shown) {
+      lockedUntil = Date.now() + 1000;
+      $('list').replaceChildren(...waiting.map(card));
+    }
     shown = ids;
     $('empty').hidden = waiting.length > 0;
     $('stopped').hidden = !stopped;

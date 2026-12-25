@@ -209,6 +209,13 @@ export function createRegistry({
       return isDid(id) ? { did: id } : { webBot: id };
     });
 
+  /** Runs the rules again for a request that was already checked and then had to wait. */
+  const stillPermitted = (id, payload, mandate, badge) =>
+    decide(async ({ permit }) => {
+      if (!(await permit(id, payload))) throw new AcparError('This agent is not permitted.');
+      return { did: id };
+    }, mandate, badge);
+
   async function route(method, url, body) {
     const path = url.pathname.replace('/api/acpar/', '');
     const q = url.searchParams;
@@ -272,6 +279,7 @@ export function createRegistry({
   return {
     authorize,
     authorizeWebBot,
+    stillPermitted,
     currentTreeHead: async () => treeHead(await store.lastEntry()),
     async handle(method, url, body) {
       try {

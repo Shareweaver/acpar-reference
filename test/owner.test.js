@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { generateKeyFile, loadKeyFile, sha256Hex, signRequest } from '../acpar/core.js';
+import { encodeMandate, MANDATE_HEADER, mandateId, signMandate } from '../acpar/mandates.js';
 import { approvalChallenge, checkAssertion, newPhoneCode, openOwner, showText } from '../sentry-node/owner.js';
 
 const newKey = async () => loadKeyFile(await generateKeyFile());
@@ -39,9 +40,10 @@ function phone(origin) {
 const PORT = 18850;
 const origin = `http://localhost:${PORT}`;
 const seen = [];
+let lastHeaders;
 const model = http.createServer((req, res) => {
   let body = '';
-  req.on('data', (c) => (body += c)).on('end', () => (seen.push(`${req.method} ${req.url} ${body}`), res.end('done')));
+  req.on('data', (c) => (body += c)).on('end', () => ((lastHeaders = req.headers), seen.push(`${req.method} ${req.url} ${body}`), res.end('done')));
 });
 const notices = [];
 const bell = http.createServer((req, res) => {
@@ -161,6 +163,59 @@ test('a risky request waits for a passkey signature over that exact request', as
   assert.equal((await cli('phones', '--data', dir, '--remove', mine.id)).ok, true);
   assert.match((await owner('waiting', {}, session)).error, /sign in/, 'a removed device is out at once');
   assert.equal(seen.length, 1);
+});
+
+test('what changed while the agent waited still counts, and unseen headers are refused', async () => {
+  const person = await newKey();
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'acpar-wait-'));
+  const port = PORT + 1;
+  const at = `http://localhost:${port}`;
+  const mine = phone(at);
+  const child = spawn(process.execPath, ['sentry-node/server.js'], {
+    env: { ...process.env, PORT: port, DATA_DIR: folder, PROTECT_URL: local(model), PUBLIC_URL: at, MANDATE_ISSUERS: person.did, APPROVE_PATHS: '/api/delete' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  test.after(() => child.kill());
+  await new Promise((r) => child.stdout.once('data', r));
+  await pause(1100);
+  const call = async (name, data = {}, session = '') =>
+    (await fetch(`${at}/acpar/owner/${name}`, { method: 'POST', headers: { Authorization: `Bearer ${session}` }, body: JSON.stringify(data) })).json();
+  await call('add', mine.register(newPhoneCode(folder), (await call('start')).challenge));
+  const { session } = await call('login', mine.sign((await call('start')).challenge));
+  const chain = await signMandate(person, { to: agent.did, audience: at, paths: ['/api/delete'], purpose: 'test' });
+  const mandate = encodeMandate(chain);
+  const url = `${at}/api/delete`;
+  const go = async (body, extra = {}) => {
+    const headers = { 'X-ACPAR-Proof': await signRequest(agent, { url, method: 'POST', body, mandate }), [MANDATE_HEADER]: mandate, ...extra };
+    return fetch(url, { method: 'POST', body, headers });
+  };
+  const before = seen.length;
+  for (const h of [{ 'X-HTTP-Method-Override': 'PUT' }, { 'Content-Encoding': 'deflate' }, { 'Content-Type': 'application/json; charset=utf-7' }]) {
+    assert.equal((await (await go('{}', h)).json()).code, 'cannot-be-shown');
+  }
+  const waiting = async () => {
+    for (let i = 0; i < 40; i++) {
+      const { waiting: w } = await call('waiting', {}, session);
+      if (w.length) return w[0];
+      await pause(50);
+    }
+    return assert.fail('nothing is waiting');
+  };
+  const yes = (r) => call('answer', { id: r.id, answer: 'yes', assertion: mine.sign(r.challenge) }, session);
+  const good = go('{"n":1}', { 'Content-Type': 'application/json', 'X-Secret-Extra': '1' });
+  await yes(await waiting());
+  assert.equal((await good).status, 200);
+  assert.equal(lastHeaders['x-secret-extra'], undefined, 'headers the owner cannot see are not passed on');
+  assert.equal(lastHeaders['content-type'], 'application/json');
+
+  const late = go('{"n":2}');
+  const r = await waiting();
+  fs.writeFileSync(path.join(folder, 'cancelled-mandates.txt'), `${await mandateId(chain[0])}\n`);
+  await yes(r);
+  const answer = await late;
+  assert.equal(answer.status, 403);
+  assert.match((await answer.json()).reason, /cancelled/);
+  assert.equal(seen.length, before + 1);
 });
 
 test('no answer means no, and an unseen request cannot be approved', async () => {

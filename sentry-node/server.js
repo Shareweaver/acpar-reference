@@ -157,10 +157,22 @@ const evidence =
     : null;
 
 /** Tells the owner to look. The words are fixed, because whoever runs that address can read them. */
-let lastNotice = 0;
+const NOTICE_GAP = 30_000;
+const notices = new Map(); // text -> when it may be sent again
 function notify(text) {
-  if (!notifyUrl || Date.now() - lastNotice < 30_000) return;
-  lastNotice = Date.now();
+  if (!notifyUrl) return;
+  const free = notices.get(text) || 0;
+  if (free === Infinity) return; // One is already on its way, and it covers this too.
+  const wait = free - Date.now();
+  if (wait > 0) {
+    notices.set(text, Infinity);
+    setTimeout(() => {
+      notices.delete(text);
+      notify(text);
+    }, wait).unref();
+    return;
+  }
+  notices.set(text, Date.now() + NOTICE_GAP);
   fetch(notifyUrl, { method: 'POST', body: text, redirect: 'manual', signal: AbortSignal.timeout(5000) })
     .then((r) => r.ok || Promise.reject(new Error(`HTTP ${r.status}`)))
     .catch((err) => console.error(JSON.stringify({ event: 'notify_failed', error: String(err) })));
@@ -241,6 +253,17 @@ function pathAllowed(url) {
   return openPaths.includes(plain) || approvePaths.includes(plain);
 }
 
+// The owner sees the method, address and text of a request, but not its headers. So a header that
+// could change what those mean is refused, and only these are passed on.
+const SEEN_TYPES = /^(application\/([\w.+-]+\+)?json|application\/x-www-form-urlencoded|text\/plain)(\s*;\s*charset="?utf-8"?)?\s*$/i;
+function unseenPart(headers) {
+  if (headers['content-encoding']) return 'The owner cannot read a compressed request.';
+  if (Object.keys(headers).some((h) => /method|override|original-ur|rewrite/.test(h) && !h.startsWith('access-control-'))) return 'A header tries to change what this request does.';
+  if (headers['content-type'] && !SEEN_TYPES.test(headers['content-type'])) return 'The owner can approve only JSON, plain text or simple forms.';
+  return null;
+}
+const onlySeen = (headers) => Object.fromEntries(['content-type', 'accept', 'user-agent'].filter((h) => headers[h]).map((h) => [h, headers[h]]));
+
 async function proxy(req, res, body) {
   // An agent signs for one address. If several are configured, use the one it signed for.
   const host = `${PUBLIC_URL ? new URL(PUBLIC_URL).protocol : 'http:'}//${req.headers.host}`;
@@ -284,16 +307,21 @@ async function proxy(req, res, body) {
   if (why) return refuse(403, block(why), 'on-hold', signer);
   immune.track(res, everyone);
   let approval = null;
+  let passOn = req;
   if (approvePaths.includes(req.url.split('?')[0])) {
+    const hidden = unseenPart(req.headers);
+    if (hidden) return refuse(403, { ...block(hidden), code: 'cannot-be-shown' }, 'cannot-be-shown', signer);
+    passOn = { method: req.method, url: req.url, headers: onlySeen(req.headers) };
     const answer = await owner.ask({
       ids: answerable, signer, name: result.body.agent?.selfDeclared.name, aud: expected.audience, method: req.method, path: req.url, bytes: body, body: bodySha256, res,
     });
     if (!answer.approval) return refuse(answer.status, { ...block(answer.message), code: answer.code }, answer.code, signer);
     approval = answer.approval;
-    // Waiting takes time, so check again what may have changed.
+    // Waiting takes time. The mandate, a revocation, a warning or a hold may have changed.
+    const again = await registry.stillPermitted(signer, did && proof ? decodeProof(proof).payload : undefined, mandate, badge);
+    if (again.status !== 200) return refuse(again.status, again.body, 'not-permitted', signer);
     const since = everyone.map(immune.held).find(Boolean);
     if (since) return refuse(403, block(since), 'on-hold', signer);
-    if (chain.some((p) => p.exp <= Date.now() / 1000)) return refuse(403, block('This mandate has expired.'), 'not-permitted', signer);
   }
   // Written before the request goes on. If it cannot be written, the request is refused.
   const number = await evidence?.add({
@@ -306,7 +334,7 @@ async function proxy(req, res, body) {
     ...(approval ? { approval } : {}),
   });
   if (res.destroyed) return evidence?.add({ type: 'result', for: number, status: 0, body: null, complete: false });
-  const outcome = await forward({ origin: PROTECT_URL, req, body, res, extra: did ? { 'X-ACPAR-DID': did } : { 'X-ACPAR-Web-Bot': webBot } });
+  const outcome = await forward({ origin: PROTECT_URL, req: passOn, body, res, extra: did ? { 'X-ACPAR-DID': did } : { 'X-ACPAR-Web-Bot': webBot } });
   await evidence?.add({ type: 'result', for: number, ...outcome });
 }
 
