@@ -17,6 +17,10 @@ services:
       - WARNING_FEEDS=${WARNING_FEEDS:-}
       - WARNING_THRESHOLD=${WARNING_THRESHOLD:-}
       - WARNING_IGNORE=${WARNING_IGNORE:-}
+      # Signed permission slips, and a private record of what agents did. See README.md.
+      - MANDATE_ISSUERS=${MANDATE_ISSUERS:-}
+      - EVIDENCE=${EVIDENCE:-}
+      - BITCOIN_STAMP_HOURS=${BITCOIN_STAMP_HOURS:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

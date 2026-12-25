@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { appendPeak, leafHash, memoryNonceStore, rootFromPeaks } from '../acpar/core.js';
 
-function readLines(file) {
+export function readLines(file) {
   if (!fs.existsSync(file)) return [];
   const text = fs.readFileSync(file, 'utf8');
   const end = text.lastIndexOf('\n') + 1;
@@ -16,6 +16,21 @@ function readLines(file) {
     fs.truncateSync(file, Buffer.byteLength(text.slice(0, end)));
   }
   return text.slice(0, end).split('\n').slice(0, -1);
+}
+
+/** Adds one line and waits until it is on disk. A failed write leaves the file as it was. */
+export function appendLine(file, line) {
+  const before = fs.existsSync(file) ? fs.statSync(file).size : 0;
+  const fd = fs.openSync(file, 'a', 0o600);
+  try {
+    fs.writeFileSync(fd, `${line}\n`);
+    fs.fsyncSync(fd);
+  } catch (err) {
+    fs.ftruncateSync(fd, before);
+    throw err;
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 export async function fileStore(file, { claimNonce = memoryNonceStore() } = {}) {
@@ -54,17 +69,7 @@ export async function fileStore(file, { claimNonce = memoryNonceStore() } = {}) 
     append({ peaks: nextPeaks, ...entry }, profile) {
       if (entry.seq !== log.length + 1) return false;
       const row = { ...entry, profile };
-      const before = fs.existsSync(file) ? fs.statSync(file).size : 0;
-      const fd = fs.openSync(file, 'a', 0o600);
-      try {
-        fs.writeFileSync(fd, `${JSON.stringify(row)}\n`);
-        fs.fsyncSync(fd);
-      } catch (err) {
-        fs.ftruncateSync(fd, before);
-        throw err;
-      } finally {
-        fs.closeSync(fd);
-      }
+      appendLine(file, JSON.stringify(row));
       apply(row);
       peaks = JSON.parse(nextPeaks);
       return true;

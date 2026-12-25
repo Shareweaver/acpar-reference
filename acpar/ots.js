@@ -25,8 +25,8 @@ export function buildOtsFile(digest, calendarReply) {
   return out;
 }
 
-export async function stamp(digest) {
-  for (const calendar of OTS_CALENDARS) {
+export async function stamp(digest, calendars = OTS_CALENDARS) {
+  for (const calendar of calendars) {
     try {
       const res = await fetch(calendar, {
         method: 'POST',

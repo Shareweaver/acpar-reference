@@ -7,6 +7,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { auditLog, canonicalize, generateKeyFile, loadKeyFile, PROOF_HEADER, sha256Hex, signRequest, signStatement, verifySignature, verifyTreeHead } from './core.js';
 import { startConnector } from './connect.js';
+import { checkEvidence, checkSharedEntry, shareEntry } from './evidence.js';
+import { encodeMandate, MANDATE_HEADER, mandateId, signMandate } from './mandates.js';
 import { DIRECTORY_PATH, keyDirectory, signWebBotAuth, webBotOrigin } from './webbotauth.js';
 import { checkWarnings, REASONS, signWarnings } from './warnings.js';
 import { checkWitness, signWitness } from './witness.js';
@@ -22,6 +24,14 @@ const HELP = `Usage: node acpar/cli.js <command>
   connect  --key agent-key.json --url https://ai.example.com [--port 11435]
                                                   let ordinary apps on this computer use a protected server
                                                   add --web-bot-auth https://your-website to either, to sign that way
+                                                  add --mandate mandate.json to either, to send a mandate
+  mandate  --key my-key.json --to DID --url https://ai.example.com --paths /api/chat,/api/tags
+           --purpose "Weekly report" --out mandate.json [--hours 24] [--delegate 0] [--parent mandate.json]
+                                                  sign what an agent may do, where and until when
+                                                  --delegate N lets it pass the mandate on N times, never widened
+  evidence --data data/evidence [--log-key HEX]   recheck a gate's record of what agents did
+           [--entry 5 --out entry.json]           and pack one entry to show someone, without the others
+  evidence --check entry.json --log-key HEX       check an entry someone gave you
   directory --key agent-key.json                  print the public key list to publish on your website, for Web Bot Auth
   revoke   --key agent-key.json --registry URL    permanent, and only the key holder can do it
   warn     --key operator-key.json --feed warnings.json --about DID --reason REASON [--days 30]
@@ -39,7 +49,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     witness: { type: 'string', multiple: true },
     ...Object.fromEntries(
-    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days'].map(
+    ['out', 'key', 'registry', 'name', 'operator', 'model', 'weights', 'scope', 'token', 'url', 'method', 'data', 'state', 'port', 'web-bot-auth', 'feed', 'about', 'reason', 'days', 'mandate', 'to', 'paths', 'purpose', 'hours', 'delegate', 'parent', 'entry', 'check', 'log-key'].map(
       (n) => [n, { type: 'string' }]
     )
     ),
@@ -52,6 +62,11 @@ function stop(message) {
   process.exit(1);
 }
 const readKey = () => loadKeyFile(JSON.parse(fs.readFileSync(need('key'), 'utf8')));
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+function readMandate() {
+  if (o.mandate && o['web-bot-auth']) stop('Use either --mandate or --web-bot-auth.');
+  return o.mandate && encodeMandate(readJson(o.mandate));
+}
 const registry = () => new URL(need('registry')).origin;
 
 async function call(url, options) {
@@ -180,9 +195,53 @@ const commands = {
     const origin = new URL(need('url')).origin;
     const key = await readKey();
     const signatureAgent = o['web-bot-auth'] && webBotOrigin(o['web-bot-auth']);
-    const server = await startConnector({ key, origin, port: Number(o.port || 11435), signatureAgent });
+    const server = await startConnector({ key, origin, port: Number(o.port || 11435), signatureAgent, mandate: readMandate() });
     console.log(`Connected to ${origin} as ${key.did}\nPoint your apps at http://127.0.0.1:${server.address().port}`);
     await new Promise(() => {}); // Runs until you press Ctrl+C.
+  },
+
+  async mandate() {
+    const chain = await signMandate(await readKey(), {
+      to: need('to'),
+      audience: new URL(need('url')).origin,
+      paths: need('paths').split(',').map((s) => s.trim()).filter(Boolean),
+      purpose: need('purpose'),
+      seconds: Math.round(Number(o.hours || 24) * 3600),
+      delegate: Number(o.delegate || 0),
+      parent: o.parent ? readJson(o.parent) : [],
+    });
+    fs.writeFileSync(need('out'), `${JSON.stringify(chain, null, 2)}\n`);
+    const until = new Date(chain.at(-1).payload.exp * 1000).toISOString();
+    console.log(`Saved to ${o.out}, valid until ${until}. Give it to the agent.\nId, for cancelling it: ${await mandateId(chain.at(-1))}`);
+  },
+
+  async evidence() {
+    if (o.check) {
+      const { entry, signed, headTime } = await checkSharedEntry(readJson(o.check), need('log-key'));
+      console.log(JSON.stringify(entry, null, 2));
+      console.log(`OK: this entry was in the record the gate signed on ${headTime}.`);
+      console.log(signed ? "The agent's own signature confirms it." : "Only the gate vouches for its contents: it holds no agent signature that can be checked here.");
+      return;
+    }
+    const dir = need('data');
+    const text = fs.readFileSync(path.join(dir, 'log.jsonl'), 'utf8');
+    const leaves = text.slice(0, text.lastIndexOf('\n') + 1).split('\n').slice(0, -1);
+    const names = fs.readdirSync(dir).filter((f) => /^head-\d+\.json$/.test(f)).sort();
+    const heads = names.map((f) => readJson(path.join(dir, f)));
+    const logKey = o['log-key'] || heads[0]?.payload?.log;
+    const { size, signed, root } = await checkEvidence(leaves, heads, logKey);
+    console.log(`OK: ${size} entries, ${signed} confirmed by the agent's own signature.\nRoot ${root}`);
+    if (!heads.length) console.log('Nothing has been timestamped yet, so this cannot show whether the record was rewritten.');
+    else {
+      console.log(`Matches all ${heads.length} saved head(s), signed by log key ${logKey}.`);
+      console.log(`To confirm the date in Bitcoin: ots upgrade ${path.join(dir, names.at(-1))}.ots, then ots verify the same file.`);
+    }
+    if (o.entry) {
+      const number = Number(o.entry);
+      const head = heads.find((h) => h.payload.size >= number) || stop('That entry is not covered by a timestamped head yet.');
+      fs.writeFileSync(need('out'), `${JSON.stringify(await shareEntry(leaves, number, head), null, 2)}\n`);
+      console.log(`Entry ${number} saved to ${o.out}.`);
+    }
   },
 
   async revoke() {
@@ -194,9 +253,10 @@ const commands = {
     const body = o.data || '';
     const method = (o.method || (body ? 'POST' : 'GET')).toUpperCase();
     const request = { url: need('url'), method, body };
+    const mandate = readMandate();
     const signed = o['web-bot-auth']
       ? await signWebBotAuth(await readKey(), { ...request, signatureAgent: o['web-bot-auth'] })
-      : { [PROOF_HEADER]: await signRequest(await readKey(), request) };
+      : { [PROOF_HEADER]: await signRequest(await readKey(), { ...request, mandate }), ...(mandate ? { [MANDATE_HEADER]: mandate } : {}) };
     const res = await fetch(o.url, {
       method,
       headers: { ...signed, ...(body ? { 'Content-Type': 'application/json' } : {}) },

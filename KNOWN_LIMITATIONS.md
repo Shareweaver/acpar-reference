@@ -25,13 +25,20 @@ Please read this before relying on ACPAR. It has had **no independent security a
 - **Some Web Bot Auth agents will be refused.** This gate does not accept a request that can change something or run a model unless the whole request is signed. The draft lets agents sign less.
 - **Listing a Web Bot Auth address trusts everyone it lists.** It lets in every agent and customer of that company that signs with those keys, not one person. Shared warnings do not apply to these agents.
 - **A Web Bot Auth `GET` without a nonce can be repeated** until it expires, by anyone who manages to copy it.
-- **The Python version does not follow shared warnings or accept Web Bot Auth yet.**
+- **Mandates and evidence work only in the self-hosted gate,** and only for requests signed the ACPAR way. Web Bot Auth agents cannot send a mandate.
+- **A mandate limits paths, not meaning.** The gate cannot tell whether an agent stuck to the stated purpose, and does not limit which model or data it uses.
+- **A mandate can be cancelled only at the gate.** The person who signed it cannot withdraw it alone, except by revoking their own key where the gate checks that. Keep mandates short.
+- **The owner of a gate can leave things out of the evidence.** They cannot forge an agent's signature, but could rewrite entries made since the last timestamp. After it, a rewrite shows, if someone kept the head or its `.ots` file elsewhere.
+- **Evidence covers what the gate saw.** It holds hashes of questions and answers, not the text, and says nothing about what an agent did elsewhere.
+- **No evidence timestamp has been followed all the way into Bitcoin yet.** A public OpenTimestamps calendar accepted a test one on December 25, 2026, and its file reads correctly.
+- **We are not certified by NIST or anyone else.** See [NIST_ALIGNMENT.md](NIST_ALIGNMENT.md).
+- **The Python version does not follow shared warnings or accept Web Bot Auth yet,** and it ignores mandates.
 - **Registry entries are public and permanent.** Do not put personal information in them.
-- **Large logs will be slow.** Audits, inclusion proofs and starting the self-hosted node all read every entry.
+- **Large logs will be slow.** Audits, inclusion proofs and starting the self-hosted node all read every entry. The evidence record grows with every request.
 
 ## Planned, not built
 
-Hardware-backed keys and attestation, post-quantum signatures, and key rotation and recovery.
+Hardware-backed keys and attestation, post-quantum signatures, key rotation and recovery, asking a person before a risky action, and watching the evidence for unusual behavior.
 
 ## What was wrong before the first public release
 

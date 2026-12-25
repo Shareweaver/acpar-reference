@@ -43,6 +43,32 @@ A gate must refuse the request unless all of these are true:
 
 A gate must take the expected values from its own configuration and the actual request, never from the agent. If any check cannot be completed, it must refuse.
 
+## Mandates (optional)
+
+A mandate says what one agent may do at one server. It is a list of 1 to 4 signed statements, each with exactly these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `type` | `mandate` |
+| `did`, `to` | who grants it, and who receives it |
+| `aud` | origin of the server |
+| `paths` | 1 to 32 exact paths, without a query, `%`, `\`, `//` or dot segments |
+| `purpose` | 1 to 200 characters. Recorded, not enforced |
+| `delegate` | 0 to 3: how many more times it may be passed on |
+| `iat`, `exp` | start and end in Unix seconds, at most 7 days apart |
+| `nonce` | 32 random lowercase hex characters |
+
+The list is sent as canonical JSON in unpadded base64url in the `X-ACPAR-Mandate` header, at most 8,192 characters. The `request` payload must then have a `mandate` field: the lowercase hex SHA-256 of that header value.
+
+A gate that requires mandates must refuse the request unless all of these are true:
+
+1. The first statement was signed by an identifier the gate's owner chose.
+2. Every statement has a valid signature, names this gate in `aud`, is not dated more than 30 seconds ahead, and has not expired.
+3. Each later statement was signed by the previous `to`. Its `delegate` is smaller, its `exp` is no later, and its `paths` are all in the previous list.
+4. The last `to` is the agent that signed the request, and the last `paths` include the request's path.
+5. The request's `mandate` field matches the header.
+6. No statement has been cancelled, and no signer in the list is revoked. A statement's id is the SHA-256 of its canonical JSON, including `sig`.
+
 ## Web Bot Auth requests
 
 A gate may also accept requests signed with Web Bot Auth, as described in [draft-ietf-webbotauth-httpsig-protocol-01](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/), which builds on HTTP Message Signatures (RFC 9421). It is an unfinished standard and may change. The gate uses it only when `X-ACPAR-Proof` is absent.
@@ -83,7 +109,7 @@ A tree head is a signed statement made with the registry's log key:
 | --- | --- |
 | `POST /api/acpar/register` | body: signed statement |
 | `POST /api/acpar/revoke` | body: signed statement |
-| `POST /api/acpar/verify` | body: `proof`, `audience`, `method`, `path`, `bodySha256`. Returns 200 `ALLOW` or 403 `BLOCK` |
+| `POST /api/acpar/verify` | body: `proof`, `audience`, `method`, `path`, `bodySha256` and any `mandate`. Returns 200 `ALLOW` or 403 `BLOCK` |
 | `GET /api/acpar/resolve?did=` | status and self-declared details |
 | `GET /api/acpar/ledger` | totals, log key, tree head and latest entries |
 | `GET /api/acpar/entries?start=1` | 100 entries at a time |
@@ -91,6 +117,18 @@ A tree head is a signed statement made with the registry's log key:
 | `GET /api/acpar/anchor` | latest OpenTimestamps submission (Cloudflare version only) |
 
 `verify` is for testing and for gates that share one registry. Other gates should check signatures themselves with `acpar/gate.js` or `acpar/acpar.py`.
+
+## Evidence (optional)
+
+A gate can keep a private log of its own. Each leaf is canonical JSON, hashed as in the registry log, with a `time`, a random `salt` and a `type`:
+
+- `decision`: `aud`, `method`, `path`, `body` (hash) and `decision`. `ALLOW` adds `signer`, the exact `proof` and any `mandate`. For Web Bot Auth it adds `signature` and `signatureInput` instead of `proof`. `BLOCK` adds `reason`.
+- `result`: `for` (number of the decision), `status`, `body` (hash of the answer) and `complete`.
+- `refusals-not-kept`: `count`. A gate may limit how many refusals it records, but must record every `ALLOW` before acting on it.
+
+A head is `{ "type": "evidence-head", "log": "<log public key>", "size": 4, "root": "<hex>", "time": "<ISO 8601>" }`, signed with the log key. The SHA-256 of the signed head's canonical JSON is what gets timestamped.
+
+A shared entry is `{ "format": "acpar-evidence-v1", "leaf", "index", "proof", "head" }`, where `proof` is the RFC 6962 inclusion proof.
 
 ## Witnesses (optional)
 

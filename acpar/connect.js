@@ -2,16 +2,18 @@
  * Lets ordinary apps use a protected server. It listens on this computer only, signs each
  * request with your key and passes it on. Point the app at http://127.0.0.1:<port>.
  * With `signatureAgent` (your website) it signs the Web Bot Auth way.
+ * With `mandate` (an encoded mandate) it sends that along.
  */
 
 import http from 'node:http';
 import { PROOF_HEADER, signRequest } from './core.js';
 import { forward, readBody } from './forward.js';
+import { MANDATE_HEADER } from './mandates.js';
 import { signWebBotAuth } from './webbotauth.js';
 
 const MAX_BODY = 100 * 1024 * 1024;
 
-export function startConnector({ key, origin, port, signatureAgent }) {
+export function startConnector({ key, origin, port, signatureAgent, mandate }) {
   const server = http.createServer(async (req, res) => {
     const refuse = (status, error) => {
       res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -33,7 +35,7 @@ export function startConnector({ key, origin, port, signatureAgent }) {
       const request = { url: url.href, method: req.method, body };
       const signed = signatureAgent
         ? await signWebBotAuth(key, { ...request, signatureAgent })
-        : { [PROOF_HEADER]: await signRequest(key, request) };
+        : { [PROOF_HEADER]: await signRequest(key, { ...request, mandate }), ...(mandate ? { [MANDATE_HEADER]: mandate } : {}) };
       const extra = Object.fromEntries(Object.entries(signed).map(([name, value]) => [name.toLowerCase(), value]));
       await forward({ origin, req, body, res, extra: { ...extra, host: url.host } });
     } catch (err) {

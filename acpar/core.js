@@ -36,7 +36,7 @@ export function hexToBytes(hex) {
   return Uint8Array.from(hex.match(/../g) || [], (h) => parseInt(h, 16));
 }
 
-function toBase64Url(text) {
+export function toBase64Url(text) {
   let binary = '';
   for (const b of encoder.encode(text)) binary += String.fromCharCode(b);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -182,8 +182,11 @@ export async function checkStatement(signed, { type, audiences, now = nowSeconds
   return p;
 }
 
-/** Signs one HTTP request. Send the result in the X-ACPAR-Proof header. */
-export async function signRequest(key, { url, method = 'GET', body = '' }) {
+/**
+ * Signs one HTTP request. Send the result in the X-ACPAR-Proof header.
+ * `mandate` is the X-ACPAR-Mandate value sent with it, if any.
+ */
+export async function signRequest(key, { url, method = 'GET', body = '', mandate = '' }) {
   const u = new URL(url);
   const signed = await signPayload(key, {
     type: 'request',
@@ -192,6 +195,7 @@ export async function signRequest(key, { url, method = 'GET', body = '' }) {
     method: method.toUpperCase(),
     path: u.pathname + u.search,
     body: await sha256Hex(body),
+    ...(mandate ? { mandate: await sha256Hex(mandate) } : {}),
     iat: nowSeconds(),
     nonce: randomNonce(),
   });
@@ -210,7 +214,7 @@ export function decodeProof(proof) {
 
 /**
  * Checks a request proof against the request that actually arrived.
- * `permit(did)` decides whether this agent may pass. It runs before the proof is
+ * `permit(did, payload)` decides whether this agent may pass. It runs before the proof is
  * recorded as used, so strangers cannot fill up the replay store.
  * `claimNonce(key, expiresAt, signedAt)` must return true only the first time it sees a key.
  */
@@ -226,7 +230,7 @@ export async function checkRequest(proof, expected, { permit, claimNonce }) {
   if (p.method !== expected.method.toUpperCase()) fail('This proof was signed for a different method.');
   if (p.path !== expected.path) fail('This proof was signed for a different path.');
   if (p.body !== expected.bodySha256) fail('The request body was changed after signing.');
-  if (!(await permit(p.did))) fail('This agent is not permitted.');
+  if (!(await permit(p.did, p))) fail('This agent is not permitted.');
   if (!(await claimNonce(`${p.did}|${p.nonce}`, p.iat + MAX_AGE_SECONDS + 1, p.iat))) fail('This proof was already used.');
   return p;
 }

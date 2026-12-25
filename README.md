@@ -101,6 +101,15 @@ node acpar/cli.js request --key agent-key.json --url https://site.example.com/ -
 
 Our tests check both directions against Cloudflare's `web-bot-auth` library. [SPEC.md](SPEC.md) explains where this gate is stricter than the draft.
 
+## Permission slips and a record of what agents did
+
+Two optional features of the self-hosted gate, modeled on [NIST's design tenets for agent identity](NIST_ALIGNMENT.md). NIST has not reviewed or endorsed them.
+
+- **Mandates.** You sign what an agent may do, on which server and until when. The agent sends that with each request, and can pass on part of it only if you allow that.
+- **Evidence.** The gate keeps a private record of every request it allows, including the agent's own signature. It can timestamp the record's fingerprint in Bitcoin, so anyone can check that it was not rewritten later. The record itself never leaves your computer.
+
+[sentry-node/README.md](sentry-node/README.md#mandates) shows how to turn them on.
+
 ## Don't trust us
 
 - **Run the tests:** `npm test`. They try forged, altered, copied and redirected proofs, and a rewritten log.
@@ -112,7 +121,7 @@ Our tests check both directions against Cloudflare's `web-bot-auth` library. [SP
 
 | Part | Connects to |
 | --- | --- |
-| Self-hosted gate | only `PROTECT_URL`, `UPSTREAM_REGISTRY_URL`, `WARNING_FEEDS` and `ALLOW_WEB_BOTS`, if you set them |
+| Self-hosted gate | only `PROTECT_URL`, `UPSTREAM_REGISTRY_URL`, `WARNING_FEEDS` and `ALLOW_WEB_BOTS`, if you set them, and OpenTimestamps calendars if you set `BITCOIN_STAMP_HOURS` |
 | `gate.js` | only the `registry`, `webBots` and warning feeds you choose, if any |
 | `acpar.py` | nothing |
 | Command-line tool | only the address you give it |

@@ -14,13 +14,14 @@ import { AcparError, checkRequest, isDid, memoryNonceStore, PROOF_HEADER, sha256
 import { warningMessage } from './warnings.js';
 import { checkWebBotAuth, hasWebBotAuth, webBotResolver } from './webbotauth.js';
 
-/** Asks a registry for one status. Any problem counts as "not active". */
+/** Asks a registry for one status. Returns null if there was no clear answer, which never counts as active. */
 export async function registryStatus(registry, did) {
   try {
     const res = await fetch(`${registry.replace(/\/+$/, '')}/api/acpar/resolve?did=${encodeURIComponent(did)}`, {
       signal: AbortSignal.timeout(5000),
       redirect: 'manual', // Workers do not support 'error'. A redirect is not ok, so it is refused below.
     });
+    if (res.status === 404 && (await res.json()).ok === false) return 'unregistered';
     if (!res.ok) return null;
     const { agent } = await res.json();
     return agent?.did === did ? agent.status : null;

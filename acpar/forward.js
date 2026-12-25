@@ -1,5 +1,6 @@
 /** Passes one request to another server and streams the answer back. Node.js only. */
 
+import crypto from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 
@@ -23,6 +24,7 @@ export async function readBody(req, max) {
 /**
  * Sends `req` to the server at `origin`. There is no time limit, because loading a large
  * model can take minutes. `extra` headers replace any X-ACPAR-* headers from the caller.
+ * Resolves to what came back: status, SHA-256 of the body, and whether all of it arrived.
  */
 export function forward({ origin, req, body, res, extra }) {
   const headers = {};
@@ -47,9 +49,11 @@ export function forward({ origin, req, body, res, extra }) {
         for (const name of HOP_BY_HOP) if (name !== 'content-length') delete back[name];
         res.writeHead(answer.statusCode, back);
         res.flushHeaders();
+        const hash = crypto.createHash('sha256');
+        answer.on('data', (chunk) => hash.update(chunk));
         answer.pipe(res);
         answer.on('error', () => res.destroy());
-        answer.on('close', resolve);
+        answer.on('close', () => resolve({ status: answer.statusCode, body: hash.digest('hex'), complete: answer.complete }));
       }
     );
     out.on('error', () => {
@@ -58,7 +62,7 @@ export function forward({ origin, req, body, res, extra }) {
         res.writeHead(502, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: 'The AI server did not answer.' }));
       }
-      resolve();
+      resolve({ status: 502, body: null, complete: false });
     });
     // Stop the model working when the caller goes away.
     res.on('close', () => out.destroy());
