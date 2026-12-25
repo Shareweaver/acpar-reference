@@ -52,6 +52,17 @@ test('the easy commands set up, run, check and change a gate', async (t) => {
   assert.equal((await acpar('remove', 'this-computer')).code, 1);
   assert.match((await acpar('check')).text, /Is "acpar start" running/);
 
+  // The phone page, and the owner's own buttons on it.
+  assert.equal((await acpar('phone')).code, 1);
+  assert.equal((await acpar('phone', '--address', 'http://my-pc.example')).code, 1, 'phones need https');
+  assert.equal((await acpar('phone', '--address', 'https://my-pc.example', '--ask', 'api/pull')).code, 1);
+  assert.match((await acpar('phone', '--address', 'https://my-pc.example/x', '--ask', '/api/pull')).text, /First stop and start ACPAR[^]*https:\/\/my-pc\.example\/acpar\/owner[^]*([A-Z2-9]{4}-){2}/);
+  assert.equal((await acpar('button', 'Say hi')).code, 1);
+  assert.match((await acpar('button', 'Say hi', 'echo', '--help')).text, /echo --help/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(home, 'data', 'phone-buttons.json'), 'utf8')), { 'Say hi': ['echo', '--help'] });
+  assert.equal((await acpar('button', 'Say hi', 'off')).code, 0);
+  assert.equal((await acpar('button', 'Say hi', 'off')).code, 1);
+
   const running = spawn(process.execPath, ['acpar/easy.js', 'start'], { env, stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(() => running.kill());
   let said = '';

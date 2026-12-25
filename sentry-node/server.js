@@ -3,6 +3,7 @@
  * Self-hosted ACPAR gate and registry. No npm packages.
  *
  * With no settings it makes no outbound connections at all. See README.md.
+ * Alerts you turn on from your phone go out through that phone's maker, encrypted. See push.js.
  *
  *   PORT, HOST              where to listen (default 127.0.0.1:8788)
  *   DATA_DIR                ledger, log key and registration token (default ./data)
@@ -17,6 +18,9 @@
  *                           using models, not for deleting or replacing them). "all" opens every path
  *   APPROVE_PATHS           paths that need your OK on a separate device each time, separated by commas,
  *                           e.g. /api/pull,/api/delete. Set the device up with: node acpar/cli.js add-phone
+ *   OWNER_URL               another address your own page opens at, e.g. https://my-pc.my-net.ts.net. Turns the page
+ *                           on without APPROVE_PATHS. Agents keep using PUBLIC_URL
+ *   AGENT_NAMES             your own names for agents, shown on that page: my-laptop=did:acpar:..., separated by commas
  *   NOTIFY_URL              an address to send a short, fixed message to when something waits for you or an
  *                           agent was put on hold, e.g. https://ntfy.sh/<a long random name>
  *   PUBLIC_REGISTRY         1 lets anyone read this gate's list of registered agents and use its verify call.
@@ -45,16 +49,19 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { BADGE_HEADER } from '../acpar/badge.js';
-import { AcparError, decodeProof, generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, sha256Hex } from '../acpar/core.js';
+import { AcparError, checkStatement, decodeProof, generateKeyFile, isDid, loadKeyFile, PROOF_HEADER, sha256Hex } from '../acpar/core.js';
 import { forward, readBody } from '../acpar/forward.js';
 import { registryStatus } from '../acpar/gate.js';
 import { MANDATE_HEADER } from '../acpar/mandates.js';
 import { createRegistry } from '../acpar/service.js';
 import { followWarnings } from '../acpar/warnings.js';
 import { hasWebBotAuth, webBotResolver } from '../acpar/webbotauth.js';
+import { ALERTS, clean } from '../guard/detect.js';
+import { openCommands } from './commands.js';
 import { openEvidence } from './evidence.js';
 import { openImmune, ownerDecides } from './immune.js';
-import { openOwner } from './owner.js';
+import { openAlerts, openOwner, readPhones } from './owner.js';
+import { openPush } from './push.js';
 import { fileStore } from './store.js';
 
 const PORT = Number(process.env.PORT || 8788);
@@ -91,6 +98,7 @@ const badReporter = [...guards, ...reporters, ...badgeIssuers].find((did) => !is
 if (badReporter) throw new Error(`GUARDS, REPORTERS or BADGE_ISSUERS has an invalid identifier: ${badReporter}`);
 const badDid = allowDids.find((did) => !isDid(did));
 if (badDid) throw new Error(`ALLOW_DIDS has an invalid identifier: ${badDid}`);
+const agentNames = new Map(list('AGENT_NAMES').map((item) => [item.slice(item.indexOf('=') + 1), clean(item.slice(0, item.indexOf('=')), 40)]));
 const issuers = list('MANDATE_ISSUERS');
 const badIssuer = issuers.find((did) => !isDid(did));
 if (badIssuer) throw new Error(`MANDATE_ISSUERS has an invalid identifier: ${badIssuer}`);
@@ -104,8 +112,12 @@ const feeds = list('WARNING_FEEDS').map((item) => {
   const at = item.indexOf('=');
   return { did: item.slice(0, at), url: new URL(item.slice(at + 1)).href };
 });
-if (approvePaths.length && PUBLIC_URL.startsWith('http:') && new URL(PUBLIC_URL).hostname !== 'localhost') {
-  throw new Error('APPROVE_PATHS needs a PUBLIC_URL with https. Phones allow passkeys only there.');
+if (approvePaths.length && !process.env.OWNER_URL && PUBLIC_URL.startsWith('http:') && new URL(PUBLIC_URL).hostname !== 'localhost') {
+  throw new Error('APPROVE_PATHS needs a PUBLIC_URL or OWNER_URL with https. Phones allow passkeys only there.');
+}
+const OWNER_URL = process.env.OWNER_URL ? new URL(process.env.OWNER_URL).origin : '';
+if (OWNER_URL && !OWNER_URL.startsWith('https:') && new URL(OWNER_URL).hostname !== 'localhost') {
+  throw new Error('OWNER_URL must start with https. Phones allow passkeys and alerts only there.');
 }
 const audiences = PUBLIC_URL ? [PUBLIC_URL] : [`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`];
 
@@ -156,11 +168,18 @@ const evidence =
       })
     : null;
 
-/** Tells the owner to look. The words are fixed, because whoever runs that address can read them. */
+const ownerPage = approvePaths.length > 0 || Boolean(OWNER_URL);
+const push = ownerPage ? openPush({ dir: DATA_DIR, phones: () => readPhones(DATA_DIR).map((p) => p.id) }) : null;
+const recent = ownerPage ? openAlerts(DATA_DIR) : null;
+
+/**
+ * Tells the owner to look, on every phone with alerts on and at NOTIFY_URL. The words are fixed:
+ * a phone shows them while locked, and whoever runs NOTIFY_URL can read them. `outside` is what
+ * that address gets if it should learn less. An alert that repeats waits until `gap` has passed.
+ */
 const NOTICE_GAP = 30_000;
 const notices = new Map(); // text -> when it may be sent again
-function notify(text) {
-  if (!notifyUrl) return;
+function notify(text, { title = 'Your AI server', outside = text, ttl = 86_400, gap = NOTICE_GAP } = {}) {
   const free = notices.get(text) || 0;
   if (free === Infinity) return; // One is already on its way, and it covers this too.
   const wait = free - Date.now();
@@ -168,14 +187,25 @@ function notify(text) {
     notices.set(text, Infinity);
     setTimeout(() => {
       notices.delete(text);
-      notify(text);
+      notify(text, { title, outside, ttl, gap });
     }, wait).unref();
     return;
   }
-  notices.set(text, Date.now() + NOTICE_GAP);
-  fetch(notifyUrl, { method: 'POST', body: text, redirect: 'manual', signal: AbortSignal.timeout(5000) })
+  notices.set(text, Date.now() + gap);
+  push?.send({ title, body: text }, { ttl });
+  if (!notifyUrl) return;
+  fetch(notifyUrl, { method: 'POST', body: outside, redirect: 'manual', signal: AbortSignal.timeout(5000) })
     .then((r) => r.ok || Promise.reject(new Error(`HTTP ${r.status}`)))
     .catch((err) => console.error(JSON.stringify({ event: 'notify_failed', error: String(err) })));
+}
+
+/** Adds to the list on the owner's page. A full disk must not stop the hold or the pop-up. */
+function tell(alert) {
+  try {
+    recent?.add(alert);
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'alert_not_listed', error: String(err) }));
+  }
 }
 
 const holdsFile = path.join(DATA_DIR, 'blocks.jsonl');
@@ -189,22 +219,28 @@ const immune = openImmune({
   strikes: level1,
   onHold(entry) {
     console.log(JSON.stringify({ event: 'agent_on_hold', ...entry }));
+    tell({ title: 'Your gate put an agent on hold', about: entry.about, advice: entry.until === null ? 'It stays out until you release it on the server.' : 'It stays out for up to 24 hours. You can release it sooner on the server.' });
     notify('Your ACPAR gate put an agent on hold.');
     evidence?.add({ type: 'hold', ...entry }).catch((err) => console.error(JSON.stringify({ event: 'error', error: String(err) })));
   },
   onAlert: (alert) => console.log(JSON.stringify({ event: 'agent_reported', ...alert })),
 });
 
-const owner = approvePaths.length
+const owner = ownerPage
   ? openOwner({
       dir: DATA_DIR,
-      origins: audiences,
+      origins: OWNER_URL ? [...audiences, OWNER_URL] : audiences,
+      push,
+      alerts: recent,
+      names: agentNames,
+      commands: openCommands({ dir: DATA_DIR, holdsFile, cut: immune.cut, ai: PROTECT_URL, agents: allowDids, names: agentNames }),
+      onCommand: async (entry) => evidence?.add({ type: 'command', ...entry }),
       held: immune.held,
       onHold(id) {
         ownerDecides(holdsFile, 'hold', id);
         immune.cut(id);
       },
-      notify: () => notify('An agent is waiting for your OK. Open the owner page of your ACPAR gate.'),
+      notify: () => notify('An agent is waiting for your OK. Open the owner page of your ACPAR gate.', { title: 'Your OK is needed', ttl: 900 }),
     })
   : null;
 
@@ -352,6 +388,35 @@ async function report(res, json) {
   }
 }
 
+/**
+ * A guard's alert for the owner's phone. It can only inform: nothing is held, opened or changed.
+ * The guard sends a fixed code, and the words come from our own list. `subject`, such as a model's
+ * name, may have been chosen by a stranger, so it appears on the page only, never in a pop-up.
+ */
+const ALERT_FIELDS = ['aud', 'code', 'did', 'iat', 'nonce', 'subject', 'type'];
+const ALERT_GAP = 600_000;
+async function guardAlert(res, json) {
+  const refuse = (status, code) => send(res, status, { ok: false, code });
+  let p;
+  try {
+    p = await checkStatement(json, { type: 'alert', audiences });
+  } catch (err) {
+    if (err instanceof AcparError) return refuse(403, 'invalid-alert');
+    throw err;
+  }
+  if (!guards.includes(p.did)) return refuse(403, 'not-a-guard');
+  if (Object.keys(p).sort().join() !== ALERT_FIELDS.join() || !Object.hasOwn(ALERTS, p.code) || typeof p.subject !== 'string') return refuse(403, 'invalid-alert');
+  if (!immune.withinLimit(p.did)) return refuse(429, 'too-many');
+  if (!(await store.claimNonce(`${p.did}|${p.nonce}`, p.iat + 121, p.iat))) return refuse(403, 'already-used');
+  const [severity, title, advice] = ALERTS[p.code];
+  tell({ title, about: clean(p.subject), advice });
+  if (!notifyUrl && !push?.any()) return send(res, 200, { ok: true, outcome: 'no-phone' });
+  if (severity !== 'low') {
+    notify(title, { title: severity === 'high' ? 'Danger on your AI server' : 'Your AI server', outside: 'ACPAR Guard found something. Open the owner page of your ACPAR gate.', gap: ALERT_GAP });
+  }
+  return send(res, 200, { ok: true, outcome: 'passed-on' });
+}
+
 async function handle(req, res) {
   if (!req.url.startsWith('/') || req.url.startsWith('//')) return send(res, 400, { ok: false, error: 'Bad request path.' });
   const url = new URL(req.url, audiences[0]);
@@ -363,7 +428,7 @@ async function handle(req, res) {
   }
   if (url.pathname.startsWith('/api/acpar/')) {
     // The list of your agents is private. Revoking and reporting need no token, because they are signed.
-    if (!publicRegistry && !['register', 'revoke', 'report'].includes(url.pathname.slice('/api/acpar/'.length)) && !hasToken(req)) {
+    if (!publicRegistry && !['register', 'revoke', 'report', 'alert'].includes(url.pathname.slice('/api/acpar/'.length)) && !hasToken(req)) {
       return send(res, 401, { ok: false, error: 'This needs the token stored in DATA_DIR/registration-token.' });
     }
     if (url.pathname === '/api/acpar/register' && !hasToken(req)) {
@@ -379,6 +444,7 @@ async function handle(req, res) {
       if (!json || typeof json !== 'object') return send(res, 400, { ok: false, error: 'Send a JSON body.' });
     }
     if (req.method === 'POST' && url.pathname === '/api/acpar/report') return report(res, json);
+    if (req.method === 'POST' && url.pathname === '/api/acpar/alert') return guardAlert(res, json);
     const result = await registry.handle(req.method, url, json);
     if (url.pathname === '/api/acpar/revoke' && result.status === 200) immune.cut(result.body.did);
     return send(res, result.status, result.body);
@@ -409,6 +475,7 @@ http
         evidence: Boolean(evidence),
         securityLevel: LEVEL || null,
         approvePaths: approvePaths.length,
+        ownerPage: ownerPage ? (OWNER_URL || audiences[0]) + '/acpar/owner' : null,
         badgeRequired: badgeIssuers.length > 0,
         guards: guards.length,
         reporters: reporters.length,

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACPAR: your OK</title>
+<link rel="manifest" href="/acpar/owner/app.webmanifest">
+<link rel="icon" href="/acpar/owner/icon.png">
+<link rel="apple-touch-icon" href="/acpar/owner/icon.png">
+<meta name="apple-mobile-web-app-title" content="ACPAR">
 <style>
 :root { color-scheme: light dark; --line: #8886; --quiet: #6b7280; }
 * { box-sizing: border-box; }
@@ -19,13 +23,20 @@ button:disabled { cursor: default; opacity: .6; }
 button { cursor: pointer; font-weight: 600; margin-top: 8px; }
 button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .yes { background: #166534; border-color: #166534; color: #fff; }
+#release-all { margin-bottom: 16px; }
 .stop { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 #message { min-height: 26px; }
-[hidden] { display: none; }
+[hidden] { display: none !important; }
+summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+.row { border-top: 1px solid var(--line); padding: 12px 0; }
+.row p { margin: 0; overflow-wrap: anywhere; }
+dialog { border: 1px solid var(--line); border-radius: 12px; max-width: 480px; padding: 20px; width: calc(100% - 32px); }
+dialog p { overflow-wrap: anywhere; }
+dialog::backdrop { background: #0008; }
 </style>
 </head>
 <body>
-<h1 id="title">Your OK is needed here</h1>
+<h1 id="title">Your AI server</h1>
 <p id="message" role="status"></p>
 
 <section id="signed-out">
@@ -40,11 +51,39 @@ button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-
 </section>
 
 <section id="signed-in" hidden>
-  <p id="stopped" hidden><strong>All agents are stopped.</strong> To let them back in, use the release command on the server.</p>
+  <p id="stopped" hidden><strong>All agents are stopped.</strong></p>
+  <button id="release-all" hidden>Let all agents back in</button>
   <div id="list"></div>
   <p id="empty" class="quiet">Nothing is waiting for you. This page checks every few seconds while it is open.</p>
   <button id="stop" class="stop">Stop all agents now</button>
+  <p id="result" class="card" hidden></p>
+  <pre id="said" tabindex="0" hidden></pre>
+  <div id="server" class="card" hidden>
+    <h2>Your server</h2>
+    <p id="health"></p>
+    <div id="buttons"></div>
+    <details><summary>Agents</summary><div id="agents"></div></details>
+    <details><summary>Models</summary><div id="models"></div></details>
+  </div>
+  <div class="card" id="pop-ups">
+    <h2>Pop-up alerts</h2>
+    <p id="pop-ups-text" class="quiet"></p>
+    <button id="alerts-on" hidden>Turn on alerts on this device</button>
+    <button id="alerts-test" hidden>Send me a test</button>
+    <button id="alerts-off" hidden>Turn off alerts on this device</button>
+  </div>
+  <div id="recent" hidden>
+    <h2>Recent alerts</h2>
+    <div id="alerts"></div>
+  </div>
 </section>
+
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">Do this now?</h2>
+  <p id="ask-text"></p>
+  <button id="ask-yes" class="yes">Yes, confirm it is me</button>
+  <button id="ask-no">Cancel</button>
+</dialog>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -88,6 +127,7 @@ const run = (action) => async () => {
 };
 
 let device = '';
+let pushKey = '';
 let lockedUntil = 0;
 $('login').onclick = run(async () => {
   const { challenge, devices } = await call('start');
@@ -97,7 +137,9 @@ $('login').onclick = run(async () => {
   device = signed.id;
   $('signed-out').hidden = true;
   $('signed-in').hidden = false;
+  await renewAlerts().catch(() => {});
   refresh();
+  await showServer();
 });
 
 $('add').onclick = run(async () => {
@@ -127,6 +169,15 @@ const make = (tag, text, className = '') => {
   return el;
 };
 
+// What these paths do in Ollama.
+const MEANS = {
+  '/api/pull': 'Download a model',
+  '/api/delete': 'Delete a model',
+  '/api/create': 'Make or change a model',
+  '/api/copy': 'Copy a model',
+  '/api/push': 'Upload a model to the internet',
+};
+
 function card(r) {
   const box = make('div', '', 'card');
   const button = (label, className, action) => {
@@ -140,7 +191,9 @@ function card(r) {
     return b;
   };
   box.append(
-    make('h2', r.method + ' ' + r.path),
+    make('h2', MEANS[r.path] || r.method + ' ' + r.path),
+    ...(MEANS[r.path] ? [make('p', 'The exact request: ' + r.method + ' ' + r.path, 'quiet')] : []),
+    ...(r.yourName ? [make('p', 'You call this agent "' + r.yourName + '".')] : []),
     make('p', (r.callsItself ? 'An agent that calls itself "' + r.callsItself + '": ' : 'Agent: ') + r.agent, 'quiet'),
   );
   const pre = make('pre', r.text);
@@ -170,9 +223,75 @@ function card(r) {
   return box;
 }
 
+// iPhones and iPads allow alerts only from the home screen. iPads say they are Macs.
+const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const canAlert = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+function showPopUps(push) {
+  $('pop-ups').hidden = !push;
+  if (!push) return;
+  pushKey = push.key;
+  const blocked = canAlert && Notification.permission === 'denied';
+  const on = push.on && canAlert && !blocked;
+  $('pop-ups-text').textContent = on
+    ? 'On. This device gets a pop-up when an agent needs your OK or your server sees a danger.'
+    : blocked
+      ? 'This device blocks alerts from this page. Allow notifications for it in the settings, then come back.'
+      : canAlert
+        ? 'Get a pop-up when an agent needs your OK or your server sees a danger, even when this page is closed.'
+        : apple
+          ? 'On an iPhone or iPad, first put this page on your home screen: tap Share, then Add to Home Screen. Open it from there, and this button appears. It needs iOS 16.4 or newer.'
+          : 'This browser cannot show alerts. Try an up-to-date Chrome, Edge, Firefox or Safari.';
+  $('alerts-on').hidden = on || blocked || !canAlert;
+  $('alerts-test').hidden = $('alerts-off').hidden = !on;
+}
+
+$('alerts-on').onclick = run(async () => {
+  if ((await Notification.requestPermission()) !== 'granted') throw new Error('Alerts are still off, because this device did not allow them.');
+  const worker = await navigator.serviceWorker.register('/acpar/owner/worker.js', { scope: '/acpar/owner' });
+  while (!worker.active) await new Promise((r) => setTimeout(r, 100));
+  // One made for an older key of this gate would never get a message.
+  await (await worker.pushManager.getSubscription())?.unsubscribe();
+  const subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(pushKey) });
+  await call('alerts-on', { subscription });
+  await refresh();
+  say('Alerts are on. Send yourself a test.');
+});
+$('alerts-test').onclick = run(async () => { await call('alerts-test'); say('Sent. It should pop up within a few seconds.'); });
+$('alerts-off').onclick = run(async () => {
+  await call('alerts-off');
+  const worker = await navigator.serviceWorker.getRegistration('/acpar/owner');
+  await (await worker?.pushManager.getSubscription())?.unsubscribe();
+  await refresh();
+  say('Alerts are off on this device.');
+});
+
+// Phones sometimes replace their delivery address. Give the gate the current one.
+async function renewAlerts() {
+  if (!canAlert || Notification.permission !== 'granted') return;
+  const worker = await navigator.serviceWorker.getRegistration('/acpar/owner');
+  const subscription = await worker?.pushManager.getSubscription();
+  if (subscription) await call('alerts-on', { subscription });
+}
+
+let alertsShown = '';
+function showAlerts(alerts) {
+  const text = JSON.stringify(alerts);
+  if (text === alertsShown) return;
+  alertsShown = text;
+  $('recent').hidden = !alerts.length;
+  $('alerts').replaceChildren(...alerts.map((a) => {
+    const box = make('div', '', 'card');
+    box.append(make('h2', a.title), make('p', new Date(a.time).toLocaleString() + (a.about ? '. About: ' + a.about : ''), 'quiet'), make('p', a.advice));
+    return box;
+  }));
+}
+
 async function refresh() {
   try {
-    const { waiting, stopped } = await call('waiting');
+    const { waiting, stopped, alerts, push } = await call('waiting');
+    showPopUps(push);
+    showAlerts(alerts);
     const ids = waiting.map((r) => r.id).join();
     if (ids !== shown) {
       lockedUntil = Date.now() + 1000;
@@ -180,7 +299,7 @@ async function refresh() {
     }
     shown = ids;
     $('empty').hidden = waiting.length > 0;
-    $('stopped').hidden = !stopped;
+    $('stopped').hidden = $('release-all').hidden = !stopped;
     $('stop').hidden = stopped;
     $('title').textContent = waiting.length ? 'Your OK is needed' : stopped ? 'Everything is stopped' : 'All quiet';
   } catch (err) {
@@ -188,14 +307,81 @@ async function refresh() {
     session = '';
     shown = '';
     $('list').replaceChildren();
+    showAlerts([]);
+    if ($('ask').open) $('ask').close();
+    $('result').hidden = $('said').hidden = $('server').hidden = true;
     $('signed-out').hidden = false;
     $('signed-in').hidden = true;
     say(err.message);
   }
 }
 
+// Every command is shown in full, then signed with the passkey. The server runs nothing else.
+async function command(name, about) {
+  $('result').hidden = $('said').hidden = true;
+  const { id, text, challenge } = await call('prepare', { command: name, about });
+  $('ask-text').textContent = text;
+  const yes = await new Promise((resolve) => {
+    $('ask-yes').onclick = () => resolve(true);
+    $('ask-no').onclick = $('ask').oncancel = () => resolve(false);
+    $('ask').showModal();
+  });
+  $('ask').close();
+  if (!yes) return say('Cancelled. Nothing was done.');
+  const assertion = await sign(challenge, [device]);
+  say('Working on it.');
+  const { done, text: outcome, said } = await call('run', { id, assertion });
+  say('');
+  $('result').textContent = (done ? '' : 'It did not work. ') + outcome;
+  $('result').hidden = false;
+  $('said').textContent = said;
+  $('said').hidden = !said;
+  await Promise.all([refresh(), showServer()]);
+}
+
+const short = (id) => (id.length > 30 ? id.slice(0, 18) + '...' + id.slice(-6) : id);
+const size = (bytes) => (bytes >= 1e9 ? (bytes / 1e9).toFixed(bytes < 1e10 ? 1 : 0) + ' GB' : Math.round(bytes / 1e6) + ' MB');
+function row(title, note, label, action) {
+  const box = make('div', '', 'row');
+  box.append(make('p', title), make('p', note, 'quiet'));
+  if (label) {
+    const b = make('button', label);
+    b.onclick = run(action);
+    box.append(b);
+  }
+  return box;
+}
+
+let serverShown = '';
+async function showServer() {
+  const s = await call('status');
+  const days = Math.floor(s.onSeconds / 86400);
+  const on = days ? days + (days > 1 ? ' days' : ' day') : Math.max(1, Math.floor(s.onSeconds / 60)) + ' minutes';
+  $('server').hidden = false;
+  $('health').textContent = [
+    s.ai === null ? 'No AI server is set up behind this gate.' : s.ai ? 'Your AI is answering.' : 'Your AI is NOT answering.',
+    'The computer has been on for ' + on + '.',
+    s.freeDisk === null ? '' : 'Free disk space: ' + size(s.freeDisk) + '.',
+    s.problem,
+  ].filter(Boolean).join(' ');
+  const text = JSON.stringify([s.buttons, s.agents, s.models, s.canDelete]);
+  if (text === serverShown) return;
+  serverShown = text;
+  $('buttons').replaceChildren(...s.buttons.map((name) => {
+    const b = make('button', name);
+    b.onclick = run(() => command('button', name));
+    return b;
+  }));
+  $('agents').replaceChildren(...s.agents.map((a) =>
+    row(a.name || short(a.id), (a.name ? short(a.id) + '. ' : '') + (a.held ? 'Shut out.' : 'Allowed in.'), a.held ? 'Let it back in' : 'Shut it out', () => command(a.held ? 'release' : 'hold', a.id))));
+  if (!s.agents.length) $('agents').append(make('p', 'None is listed.', 'quiet'));
+  $('models').replaceChildren(...s.models.map((m) => row(m.name, m.size ? size(m.size) : '', s.canDelete ? 'Delete it' : '', () => command('delete-model', m.id))));
+  if (!s.models.length) $('models').append(make('p', 'None is listed.', 'quiet'));
+}
+setInterval(() => { if (session && !document.hidden) showServer().catch(() => {}); }, 20000);
+
+$('release-all').onclick = run(() => command('release', '*'));
 $('stop').onclick = run(async () => { await call('stop'); await refresh(); });
-$('title').textContent = 'ACPAR: your OK';
 if (!window.PublicKeyCredential) say('Open this page over https, in an up-to-date browser. Passkeys do not work here.');
 setInterval(() => { if (session) refresh(); }, 3000);
 </script>
