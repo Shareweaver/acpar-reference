@@ -8,11 +8,11 @@ const pretend = (() => {
   let stopped = false;
   let asks = [{
     id: 'ask-1', method: 'POST', path: '/api/pull', text: '{"model":"pretend-model:large"}', challenge: 'AAAA',
-    agent: 'did:key:z6MkPretendHomeworkHelper', yourName: 'homework-helper', callsItself: '',
+    agent: 'did:acpar:pretend-HomeworkHelper', yourName: 'homework-helper', callsItself: '',
   }];
   const agents = [
-    { id: 'did:key:z6MkPretendHomeworkHelper', name: 'homework-helper', held: false },
-    { id: 'did:key:z6MkPretendInvoiceSorter', name: 'invoice-sorter', held: false },
+    { id: 'did:acpar:pretend-HomeworkHelper', name: 'homework-helper', held: false },
+    { id: 'did:acpar:pretend-InvoiceSorter', name: 'invoice-sorter', held: false },
   ];
   let models = [
     { id: 'small', name: 'pretend-model:small', size: 7e8 },
