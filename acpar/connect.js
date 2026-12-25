@@ -38,6 +38,8 @@ export function startConnector({ key, origin, port, signatureAgent, mandate, rea
       const signed = signatureAgent
         ? await signWebBotAuth(key, { ...request, signatureAgent })
         : { [PROOF_HEADER]: await signRequest(key, { ...request, mandate }), ...(mandate ? { [MANDATE_HEADER]: mandate } : {}) };
+      // Signing can wait for a person to touch a USB key. If the app gave up meanwhile, send nothing.
+      if (res.destroyed) return;
       const badge = readBadge?.();
       if (badge) signed[BADGE_HEADER] = badge;
       const extra = Object.fromEntries(Object.entries(signed).map(([name, value]) => [name.toLowerCase(), value]));

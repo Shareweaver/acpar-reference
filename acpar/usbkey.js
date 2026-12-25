@@ -20,8 +20,10 @@ const SIGN = 13;
 const SIGN_ANSWER = 14;
 const MAX_ANSWER = 256 * 1024;
 const LIST_WAIT = 10_000;
-// Long enough to type a PIN or touch the device, and well inside the 120 seconds a proof lives.
-const SIGN_WAIT = 60_000;
+// Time to type a PIN or touch the device. A Web Bot Auth signature lives 60 seconds from before
+// this wait starts, so half of that is left for the request to arrive.
+const SIGN_WAIT = 30_000;
+const PIPE = '\\\\.\\pipe\\';
 
 function uint32(n) {
   const b = Buffer.alloc(4);
@@ -47,15 +49,18 @@ const keyBlob = (publicKey) => Buffer.concat([string(Buffer.from(TYPE)), string(
 
 /** Where the SSH agent listens: what you name, then SSH_AUTH_SOCK, then the Windows default. */
 export function findAgent(named) {
-  const at = named || process.env.SSH_AUTH_SOCK || (process.platform === 'win32' ? '\\\\.\\pipe\\openssh-ssh-agent' : '');
+  const at = named || process.env.SSH_AUTH_SOCK || (process.platform === 'win32' ? `${PIPE}openssh-ssh-agent` : '');
   if (!at) throw new Error('No SSH agent found. Set SSH_AUTH_SOCK, or name it with --agent.');
+  // Only this computer. A number or a host would make Node connect over the network.
+  const local = typeof at === 'string' && at.startsWith(process.platform === 'win32' ? PIPE : '/');
+  if (!local) throw new Error(`The SSH agent must be ${process.platform === 'win32' ? `a pipe, ${PIPE}...` : 'a full path, starting with /'}.`);
   return at;
 }
 
 /** Sends one message and returns the body of the answer, which must be of type `expected`. */
 function ask(agent, message, expected, wait, refused) {
   return new Promise((resolve, reject) => {
-    const socket = net.connect(agent);
+    const socket = net.connect({ path: agent });
     let got = Buffer.alloc(0);
     const finish = (error, answer) => {
       clearTimeout(timer);

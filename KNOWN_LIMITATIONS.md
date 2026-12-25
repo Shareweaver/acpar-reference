@@ -45,7 +45,7 @@ Please read this before relying on ACPAR. It has had **no independent security a
 
 ## Planned, not built
 
-Proof that a key is on a device (attestation), post-quantum signatures and key rotation and recovery.
+Keys in a security chip inside the computer, proof that a key is on a device (attestation), post-quantum signatures and key rotation and recovery.
 
 ## What was wrong before the first public release
 

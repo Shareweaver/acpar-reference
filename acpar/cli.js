@@ -206,6 +206,8 @@ const commands = {
       return;
     }
     if (!keys.some((k) => k.did === o.about)) stop('Your SSH agent does not have that key.');
+    // Before asking for a touch.
+    if (fs.existsSync(need('out'))) stop(`${o.out} already exists.`);
     const file = usbKeyFile(o.about, o.agent);
     await (await openKeyFile(file)).sign(new TextEncoder().encode('ACPAR key check'));
     fs.writeFileSync(need('out'), `${JSON.stringify(file, null, 2)}\n`, { flag: 'wx' });

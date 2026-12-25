@@ -96,7 +96,7 @@ const LEVELS = [
     status: 'Partly built',
     who: 'A small office with several people and agents',
     against: 'A stolen key file, or a careless insider.',
-    adds: 'Built: risky requests wait for your OK on your phone. Built, but not yet tried with a real device: keys on a USB key that cannot be copied. Built but untested: an AI that cannot reach the internet.',
+    adds: 'Built: risky requests wait for your OK on your phone. Built, but not yet tried with a real device: keys on a USB key that cannot be copied. Built but untested: an AI that cannot reach the internet. Planned: keys in a security chip.',
   },
   {
     number: 3,
@@ -552,7 +552,7 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
               problem:
                 'Everyday business servers and older consumer GPUs may not have enterprise-grade HSM/TEE chips.',
               mitigation:
-                'Today: ordinary software keys work everywhere. Level 1 needs no special hardware. A key can also live on a USB key that signs without giving the secret away, which we have tested only with a simulated one. Planned: hardware proof of what is running only at level 4.',
+                'Today: ordinary software keys work everywhere. Level 1 needs no special hardware. A key can also live on a USB key that signs without giving the secret away, which we have tested only with a simulated one. Planned: keys in a security chip, and hardware proof of what is running only at level 4.',
             },
             {
               num: '04',

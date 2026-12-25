@@ -52,7 +52,7 @@ async function pretendUsbKey(t) {
       const answer = string(answers[got[4]](got.subarray(4)));
       // In two pieces, as a real one may arrive.
       socket.write(answer.subarray(0, 7));
-      setTimeout(() => socket.write(answer.subarray(7)), 5);
+      setTimeout(() => socket.write(answer.subarray(7)), state.delay ?? 5);
     });
   });
   const name = `acpar-${crypto.randomUUID()}`;
@@ -124,6 +124,19 @@ test('the connector works with a USB key, and stops when it is unplugged', async
   assert.equal(seen.length, before, 'nothing was sent without a good signature');
   state.mode = 'ok';
   assert.equal(await post(), 200, 'plugged back in');
+
+  const sent = seen.length;
+  const signed = state.signed;
+  state.delay = 500;
+  await new Promise((resolve) => {
+    const req = http.request({ host: '127.0.0.1', port: connector.address().port, path: '/api/chat', method: 'POST' });
+    req.on('error', resolve);
+    req.end('{}');
+    setTimeout(() => req.destroy(new Error('gave up')), 150);
+  });
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(state.signed, signed + 1, 'the touch came late');
+  assert.equal(seen.length, sent, 'an app that gave up does not get its request sent');
 });
 
 test('usb-key saves a file without a secret, and only for a key that signs', async (t) => {
@@ -135,6 +148,9 @@ test('usb-key saves a file without a secret, and only for a key that signs', asy
 
   const other = `did:acpar:${'0'.repeat(64)}`;
   assert.equal((await cli('usb-key', '--agent', agent, '--about', other, '--out', out)).code, 1);
+  const asked = state.signed;
+  assert.equal((await cli('usb-key', '--agent', agent, '--about', did)).code, 1, 'needs --out');
+  assert.equal(state.signed, asked, 'and says so before asking for a touch');
   state.mode = 'unplugged';
   const unplugged = await cli('usb-key', '--agent', agent, '--about', did, '--out', out);
   assert.match(unplugged.stderr, /plugged in/);
@@ -145,11 +161,20 @@ test('usb-key saves a file without a secret, and only for a key that signs', asy
   assert.equal(saved.code, 0, saved.stderr);
   const file = JSON.parse(fs.readFileSync(out, 'utf8'));
   assert.deepEqual(Object.keys(file).sort(), ['agent', 'did', 'format', 'note']);
+  const before = state.signed;
   assert.equal((await cli('usb-key', '--agent', agent, '--about', did, '--out', out)).code, 1, 'never overwrites a file');
+  assert.equal(state.signed, before);
 
   const badge = path.join(path.dirname(out), 'badge.json');
   const made = await cli('badge', '--key', out, '--about', other, '--out', badge);
   assert.equal(made.code, 0, made.stderr);
+});
+
+test('a key file can only point to an agent on this computer', async (t) => {
+  const { did } = await pretendUsbKey(t);
+  for (const agent of [39111, '39111', { host: '127.0.0.1', port: 39111 }, 'agent.sock', ['/tmp/x']]) {
+    await assert.rejects(openKeyFile({ ...usbKeyFile(did), agent }), /must be a/);
+  }
 });
 
 let hasSshAgent = process.platform !== 'win32';
