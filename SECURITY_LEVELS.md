@@ -51,7 +51,7 @@ node acpar/cli.js phones --data data        # lists your devices. --remove ID ta
 - **It can send notifications to your phone and run a few fixed commands.** [PHONE_ALERTS.md](PHONE_ALERTS.md) shows how to set that up, and what the message carriers see.
 - `NOTIFY_URL` sends a short, fixed message when something is waiting, or when the gate put an agent on hold. It never says which agent or what it asked. Whoever runs that address learns that something happened, and when.
 
-What it does not do: an intruder who controls the server itself can change the page or skip the gate. If your passkeys are synced, anyone who gets into that account can use them, so do not sign in to it on a computer that an agent controls. It has been tested with a simulated passkey in Chromium, **not yet with a real phone.** It needs a web address with https.
+What it does not do: an intruder who controls the server itself can change the page or skip the gate. If your passkeys are synced, anyone who gets into that account can use them, so do not sign in to it on a computer that an agent controls. It has been tried on **one Android phone, and on no iPhone.** It needs a web address with https.
 
 ## A key that cannot be copied
 
