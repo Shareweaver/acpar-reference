@@ -15,7 +15,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
         </span>
         <h1 className="mt-3 font-display text-4xl font-bold text-white">Privacy Policy</h1>
         <p className="mt-3 text-sm text-slate-400">
-          Effective Date: <strong className="text-slate-200">{CORPORATE_INFO.effectiveDate}</strong>{' '}
+          Effective Date: <strong className="text-slate-200">December 25, 2026</strong>{' '}
           · Operated by {CORPORATE_INFO.entity} ({CORPORATE_INFO.entityType})
         </p>
       </div>
