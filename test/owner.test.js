@@ -160,6 +160,7 @@ test('a risky request waits for a passkey signature over that exact request', as
   assert.equal((await owner('stop', {}, session)).ok, true);
   assert.notEqual(await pending, 'done');
   assert.equal((await owner('waiting', {}, session)).stopped, true);
+  assert.match((await cli('phones', '--data', dir, '--remove', '-no-such-id')).stderr, /no device with that id/, 'an id may begin with "-"');
   assert.equal((await cli('phones', '--data', dir, '--remove', mine.id)).ok, true);
   assert.match((await owner('waiting', {}, session)).error, /sign in/, 'a removed device is out at once');
   assert.equal(seen.length, 1);

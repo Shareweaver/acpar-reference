@@ -61,7 +61,13 @@ const HELP = `Usage: node acpar/cli.js <command>
                                                   audit, then sign what you saw for others to compare
 `;
 
+// A device id is random and may begin with "-", which would read as another option.
+const args = process.argv.slice(2);
+const at = args.indexOf('--remove');
+if (at >= 0 && args[at + 1]?.startsWith('-') && !args[at + 1].startsWith('--')) args.splice(at, 2, `--remove=${args[at + 1]}`);
+
 const { positionals, values: o } = parseArgs({
+  args,
   allowPositionals: true,
   options: {
     witness: { type: 'string', multiple: true },
