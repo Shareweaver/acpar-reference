@@ -1,0 +1,75 @@
+(* ACPAR v1: the check a gate makes on a signed request (SPEC.md, "Requests").
+
+   The attacker owns the network: it reads, changes, drops, repeats and invents messages, runs
+   its own servers, and may have any agent sign requests to them. It does not have an honest
+   agent's private key.
+
+   Not modelled: time and expiry, gate restarts, permission lists, revocation, mandates,
+   badges, Web Bot Auth, phone approval, and whether the code matches this model. *)
+
+free net: channel.
+
+type key.
+type nonce.
+type did.
+type turn.
+
+fun pk(key): did.
+fun sign(bitstring, key): bitstring.
+reduc forall m: bitstring, k: key; checksig(sign(m, k), pk(k), m) = true.
+reduc forall m: bitstring, k: key; readsig(sign(m, k)) = m.   (* a signature hides nothing *)
+fun hash(bitstring): bitstring.
+
+(* The signed text: a type, then the signer, the server, method, path, body hash and number.
+   The version line "ACPAR-v1" and canonical JSON make this reading unique. *)
+fun statement(bitstring, did, bitstring, bitstring, bitstring, bitstring, nonce): bitstring [data].
+const request, register, revoke, report: bitstring.
+
+free gateA, gateB: bitstring.          (* two honest servers *)
+
+event Signed(did, bitstring, bitstring, bitstring, bitstring, nonce).
+event Accepted(did, bitstring, bitstring, bitstring, bitstring, nonce).
+event Claimed(did, bitstring, nonce, turn).
+
+(* The gate's memory of used numbers: each server accepts a (signer, number) pair once. *)
+restriction a: did, aud: bitstring, n: nonce, t, u: turn;
+  event(Claimed(a, aud, n, t)) && event(Claimed(a, aud, n, u)) ==> t = u.
+
+(* An honest agent signs what it wants, for any server the attacker names, including the
+   attacker's own. It also signs its other kinds of statement with the same key. *)
+let agent(k: key) =
+  ! (
+      in(net, (aud: bitstring, method: bitstring, path: bitstring, body: bitstring));
+      new n: nonce;
+      event Signed(pk(k), aud, method, path, body, n);
+      out(net, (body, n, sign(statement(request, pk(k), aud, method, path, hash(body), n), k)))
+    )
+| ! (
+      in(net, (other: bitstring, aud: bitstring, x: bitstring, y: bitstring, z: bitstring));
+      if other <> request then
+      new n: nonce;
+      out(net, sign(statement(other, pk(k), aud, x, y, z, n), k))
+    ).
+
+(* The gate takes its own address from its settings, and method, path and body from the
+   request that actually arrived, never from the agent's statement. *)
+let gate(me: bitstring) =
+  ! (
+      in(net, (a: did, method: bitstring, path: bitstring, body: bitstring, n: nonce, s: bitstring));
+      if checksig(s, a, statement(request, a, me, method, path, hash(body), n)) then
+      new t: turn;
+      event Claimed(a, me, n, t);
+      event Accepted(a, me, method, path, body, n)
+    ).
+
+free honestKey: key [private].   (* the key the attacker does not have *)
+
+query a: did, aud, m, p, b: bitstring, n: nonce;
+  event(Accepted(a, aud, m, p, b, n)).                    (* sanity: should be reachable *)
+
+query aud, m, p, b: bitstring, n: nonce;
+  inj-event(Accepted(pk(honestKey), aud, m, p, b, n)) ==> inj-event(Signed(pk(honestKey), aud, m, p, b, n)).
+
+process
+  out(net, pk(honestKey));
+  ( agent(honestKey) | gate(gateA) | gate(gateB) )

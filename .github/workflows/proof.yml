@@ -1,0 +1,32 @@
+name: Proof
+
+on:
+  pull_request:
+    paths: ['formal/**', 'SPEC.md', 'acpar/core.js', '.github/workflows/proof.yml']
+  push:
+    branches: [main]
+    paths: ['formal/**', 'SPEC.md', 'acpar/core.js', '.github/workflows/proof.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proverif:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ProVerif
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq opam libgtk2.0-dev
+          opam init --bare --disable-sandboxing -n -y
+          opam switch create sys ocaml-system -y
+          opam install proverif.2.05 -y
+      - name: Check the proof
+        run: |
+          eval "$(opam env)"
+          node formal/check.js

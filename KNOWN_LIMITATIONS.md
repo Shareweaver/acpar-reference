@@ -2,6 +2,8 @@
 
 Please read this before relying on ACPAR. It has had **no independent security audit**. The code was written largely with AI tools.
 
+The design of the signed request check has a [machine-checked proof](formal/README.md). That proves the design as modelled, not that the code has no mistakes.
+
 ## What it does not do
 
 - **It is not ready for health, payment or legal case records,** or for clinics, banks and utilities. Only level 1 of our five [security levels](SECURITY_LEVELS.md) is complete.
