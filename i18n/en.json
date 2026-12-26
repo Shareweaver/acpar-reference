@@ -4,8 +4,7 @@
   "nav_acpar": "What ACPAR is",
   "nav_install": "How to install",
   "nav_english": "English website",
-  "translation_note": "This page was translated by AI. If it differs from the English website, the English is what counts. The legal terms, the program and the full guides are in English only.",
-
+  "translation_note": "This page was translated by AI. If it differs from the English website, the English is what counts. The legal terms, the program and the full guides are in English only. If something is translated badly or is confusing, please email us at translation@openweightsource.com so we can fix it.",
   "home_title": "Your AI, your computer, your business",
   "home_intro": "openweightsource.com is a free resource for people who want to run open-weight AI on their own computer. Your files stay with you, and no company can switch your AI off.",
   "home_for_title": "Who it is for",
@@ -14,7 +13,6 @@
   "home_acpar": "ACPAR checks who is asking before anything reaches your AI. It is free and open source.",
   "home_button_acpar": "Read what it does",
   "home_button_install": "Install it",
-
   "acpar_title": "What ACPAR is",
   "acpar_intro": "ACPAR puts a lock in front of the AI on your computer. Only agents on your list get through it.",
   "acpar_how_title": "How it works",
@@ -29,7 +27,6 @@
   "acpar_not_4": "Do not rely on it for clinics, banks, utilities, or anything that holds health, payment or legal case records.",
   "acpar_free_title": "Free for everyone",
   "acpar_free": "Anyone may use ACPAR at no cost, companies included. The code is under the MIT License. ACPAR is patent pending, and ShareWeaver LLC gives everyone a free license to the patent. It ends only for someone who sues, claiming that ACPAR infringes their own patent.",
-
   "install_title": "How to install ACPAR",
   "install_intro": "You paste one line, and then you test it yourself. It is free and needs no account.",
   "install_before_title": "Before you start",

@@ -6,6 +6,7 @@ const SITE = 'https://openweightsource.com';
 const REPO = 'https://github.com/shareweaver/acpar-reference';
 const RAW = 'https://raw.githubusercontent.com/shareweaver/acpar-reference/main';
 export const CODES = { de: 'de', zh: 'zh-Hans', fr: 'fr', ko: 'ko', es: 'es', ja: 'ja' };
+const MAIL = 'translation@openweightsource.com';
 const PAGES = ['', 'acpar', 'install'];
 
 const read = (code) => JSON.parse(fs.readFileSync(`i18n/${code}.json`, 'utf8'));
@@ -67,7 +68,7 @@ ${[...others].map(([c]) => `<link rel="alternate" hreflang="${CODES[c]}" href="$
 <main>
 ${body(page, t)(at)}
 </main>
-<footer><p>${t('translation_note')}</p><p>${switcher}</p><p>ShareWeaver LLC · <a href="/terms" lang="en">Terms</a> · <a href="/privacy" lang="en">Privacy</a></p></footer>
+<footer><p>${t('translation_note').replace(MAIL, `<a href="mailto:${MAIL}">${MAIL}</a>`)}</p><p>${switcher}</p><p>ShareWeaver LLC · <a href="/terms" lang="en">Terms</a> · <a href="/privacy" lang="en">Privacy</a></p></footer>
 </body>
 </html>
 `;

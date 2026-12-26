@@ -549,6 +549,15 @@ export const Layout: React.FC<LayoutProps> = ({ currentPath, navigate, children 
               </span>
             )}
           </div>
+          {LANGUAGES.length > 0 && (
+            <p className="mt-3 text-xs text-slate-500">
+              Our other languages were translated by AI. If something is translated badly or is confusing, please email{' '}
+              <a href="mailto:translation@openweightsource.com" className="text-emerald-400 hover:text-emerald-300">
+                translation@openweightsource.com
+              </a>{' '}
+              so we can fix it.
+            </p>
+          )}
         </div>
       </footer>
     </div>
