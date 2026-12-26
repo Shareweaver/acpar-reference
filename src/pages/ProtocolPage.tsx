@@ -430,6 +430,31 @@ export const ProtocolPage: React.FC<ProtocolPageProps> = ({ navigate }) => {
           </div>
         </div>
 
+        <div className="glass-panel rounded-2xl p-7">
+          <h3 className="font-display text-xl font-bold text-white">Modeled in part on your immune system</h3>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            We borrowed from nature&apos;s proven defense. Your gate is a barrier, like skin. Agents you chose can raise a
+            shared alarm. A hold based on their reports ends after 24 hours, and one ordinary agent alone can never shut
+            out another, which guards against the system attacking its own.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            It is not a copy. It does not learn on its own, because it follows fixed rules.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            The design of the signed request check also has a{' '}
+            <a
+              href="https://github.com/Shareweaver/acpar-reference/tree/main/formal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-emerald-400 hover:text-emerald-300"
+            >
+              machine-checked proof
+            </a>
+            . It proves the design as modelled, not that the code has no mistakes, and no independent expert has checked
+            it.
+          </p>
+        </div>
+
         <a
           href="https://github.com/Shareweaver/acpar-reference/blob/main/SECURITY_LEVELS.md"
           className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 hover:text-emerald-200"
