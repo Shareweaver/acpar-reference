@@ -49,6 +49,22 @@ public class AppTest {
     }
 
     @Test
+    public void reportsHoldOnlyWhatTheOwnerWrote() throws Exception {
+        Server.saved(phone).edit().putString("address", "https://my-pc.tail1234.ts.net").commit();
+        MainActivity screen = Robolectric.setupActivity(MainActivity.class);
+        tap(screen, R.string.report);
+        EditText words = find(screen.getWindow().getDecorView(), EditText.class, null);
+        tap(screen, R.string.report_send);
+        assertNotNull("an empty report is not sent", words.getError());
+        screen.onBackPressed();
+        assertNotNull(find(screen.getWindow().getDecorView(), TextView.class, screen.getString(R.string.open)));
+
+        String sent = Report.make("An AI said something", "It was rude.", "").toString();
+        assertTrue(sent.contains("It was rude.") && sent.contains("not given"));
+        assertTrue("the server's address stays on the phone", !sent.contains("my-pc"));
+    }
+
+    @Test
     public void warnsOnceAfterTwoMisses() {
         NotificationManager notices = phone.getSystemService(NotificationManager.class);
         JobScheduler jobs = phone.getSystemService(JobScheduler.class);

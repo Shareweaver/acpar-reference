@@ -14,16 +14,20 @@ import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import org.json.JSONException;
 
 /** The only screen: first it asks for the server's address, then it opens and watches that server. */
 public final class MainActivity extends Activity {
@@ -31,6 +35,8 @@ public final class MainActivity extends Activity {
     private static final String DEMO = "https://openweightsource.com/demo/";
     private static final String PRIVACY = "https://openweightsource.com/privacy";
     private LinearLayout page;
+    private boolean reporting;
+    private boolean sending;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -52,6 +58,7 @@ public final class MainActivity extends Activity {
     }
 
     private void show() {
+        reporting = false;
         page.removeAllViews();
         int edge = dp(20);
         page.setPadding(edge, edge, edge, edge);
@@ -81,6 +88,7 @@ public final class MainActivity extends Activity {
             show();
         });
         button(R.string.demo, () -> browse(DEMO));
+        button(R.string.report, this::showReport);
         button(R.string.code, () -> browse(CODE));
         button(R.string.privacy, () -> browse(PRIVACY));
     }
@@ -108,9 +116,79 @@ public final class MainActivity extends Activity {
             Server.saved(this).edit().clear().apply();
             show();
         });
+        button(R.string.report, this::showReport);
         button(R.string.code, () -> browse(CODE));
         button(R.string.privacy, () -> browse(PRIVACY));
         check(address, state);
+    }
+
+    /** Google asks every app around AI for a way to report harmful content without leaving the app. */
+    private void showReport() {
+        page.removeAllViews();
+        reporting = true;
+        text(getString(R.string.report), 24);
+        text(getString(R.string.report_help), 16);
+        RadioGroup kinds = new RadioGroup(this);
+        for (int words : new int[] {R.string.report_ai, R.string.report_app}) {
+            RadioButton kind = new RadioButton(this);
+            kind.setId(View.generateViewId());
+            kind.setText(words);
+            kind.setTextSize(16);
+            kind.setMinHeight(dp(48));
+            kinds.addView(kind);
+        }
+        ((RadioButton) kinds.getChildAt(0)).setChecked(true);
+        page.addView(kinds);
+        EditText words = field(R.string.report_words, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        words.setMinLines(4);
+        words.setFilters(new InputFilter[] {new InputFilter.LengthFilter(Report.LONGEST)});
+        EditText email = field(R.string.report_email, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setFilters(new InputFilter[] {new InputFilter.LengthFilter(160)});
+        mainButton(R.string.report_send, () -> {
+            String said = words.getText().toString().trim();
+            if (said.isEmpty()) {
+                words.setError(getString(R.string.report_empty));
+                return;
+            }
+            RadioButton chosen = kinds.findViewById(kinds.getCheckedRadioButtonId());
+            send(chosen.getText().toString(), said, email.getText().toString().trim());
+        });
+        button(R.string.back, this::show);
+    }
+
+    private void send(String kind, String words, String email) {
+        if (sending) return;
+        sending = true;
+        Toast.makeText(this, R.string.report_sending, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            boolean arrived;
+            try {
+                arrived = Report.send(Report.make(kind, words, email));
+            } catch (JSONException e) {
+                arrived = false;
+            }
+            boolean ok = arrived;
+            runOnUiThread(() -> {
+                sending = false;
+                Toast.makeText(this, ok ? R.string.report_sent : R.string.report_failed, Toast.LENGTH_LONG).show();
+                if (ok) show();
+            });
+        }).start();
+    }
+
+    private EditText field(int label, int kind) {
+        text(getString(label), 16);
+        EditText field = new EditText(this);
+        field.setContentDescription(getString(label));
+        field.setInputType(kind);
+        page.addView(field);
+        return field;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (reporting) show();
+        else super.onBackPressed();
     }
 
     private void check(String address, TextView state) {

@@ -115,8 +115,8 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
         <section id="android-app">
           <h2 className="font-display text-xl font-semibold text-white">5. The ACPAR Android App</h2>
           <p className="mt-2.5">
-            We collect no data through the app and share none. It has no account with us, no ads and
-            no trackers.
+            The app sends us nothing by itself. We receive data from it only if you write a report and
+            send it. It has no account with us, no ads and no trackers.
           </p>
           <ul className="mt-2.5 list-disc space-y-1.5 pl-5">
             <li>
@@ -125,8 +125,14 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ navigate }) => {
               the app deletes it.
             </li>
             <li>
-              It contacts only the address you typed, over an encrypted connection, to see whether
-              your server answers.
+              By itself it contacts only the address you typed, over an encrypted connection, to see
+              whether your server answers.
+            </li>
+            <li>
+              If you send a report, we receive what you wrote, the kind of report, the version of the
+              app and, only if you typed it, your email address. We use it to look into the report
+              and to answer you. We do not share it. To have a report deleted, write to the address
+              below.
             </li>
             <li>
               Your server&apos;s page, the setup guide and the demo open in your browser. The setup

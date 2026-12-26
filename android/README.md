@@ -6,7 +6,9 @@ A small companion for the [phone page](../PHONE_ALERTS.md) of your own server. *
 - **Tells you when your server stops answering.** A server without power or internet cannot warn you itself. The phone looks about every 15 minutes, and warns you after two misses. Android may look less often to save power, and Tailscale must be on.
 - **Has a demo,** so you can look around without a server.
 
-It talks only to the address you type, over https. It has no account, no ads and no trackers, and nothing passes through us. The address stays on the phone. The app uses no libraries beyond Android itself.
+- **Lets you report harmful AI content or a problem** without leaving the app. Google Play asks for this.
+
+It talks only to the address you type, over https. The one exception is a report that you write and send yourself: it goes to openweightsource.com. The app has no account, no ads and no trackers. The address stays on the phone. The app uses no libraries beyond Android itself.
 
 ## What it asks Android for
 
