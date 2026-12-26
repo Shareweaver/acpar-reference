@@ -1,5 +1,7 @@
 # ACPAR: identity for AI agents, without a gatekeeper
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18726/badge)](https://www.bestpractices.dev/projects/18726)
+
 ACPAR lets you put a lock on your own AI server and decide which outside agents may use it. Each agent signs its requests with a key it made itself. Your server checks the signature on your own machine.
 
 - **No permission needed.** Your public key is your identity. Nobody issues it, and nobody else can revoke it.
