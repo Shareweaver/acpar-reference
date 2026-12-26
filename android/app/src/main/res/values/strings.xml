@@ -4,6 +4,7 @@
     <string name="about">See and control your own AI server from your phone.\n\nMade by ShareWeaver LLC. This app talks only to your server. It sends nothing to us, has no ads and no trackers, and anyone can read its code.</string>
     <string name="demo">No server yet? Try the demo</string>
     <string name="code">Read the code and the setup guide</string>
+    <string name="privacy">Privacy policy</string>
     <string name="address_title">Your server\'s address</string>
     <string name="address_help">On your server, run \"acpar phone\". It shows an address that begins with https. Type or paste it here.</string>
     <string name="address_bad">That is not a full address. It must begin with https, like https://my-pc.tail1234.ts.net</string>

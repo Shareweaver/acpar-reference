@@ -29,6 +29,7 @@ import android.widget.Toast;
 public final class MainActivity extends Activity {
     private static final String CODE = "https://github.com/Shareweaver/acpar-reference/blob/main/PHONE_ALERTS.md";
     private static final String DEMO = "https://openweightsource.com/demo/";
+    private static final String PRIVACY = "https://openweightsource.com/privacy";
     private LinearLayout page;
 
     @Override
@@ -81,6 +82,7 @@ public final class MainActivity extends Activity {
         });
         button(R.string.demo, () -> browse(DEMO));
         button(R.string.code, () -> browse(CODE));
+        button(R.string.privacy, () -> browse(PRIVACY));
     }
 
     private void showServer(String address) {
@@ -107,6 +109,7 @@ public final class MainActivity extends Activity {
             show();
         });
         button(R.string.code, () -> browse(CODE));
+        button(R.string.privacy, () -> browse(PRIVACY));
         check(address, state);
     }
 
