@@ -234,7 +234,7 @@ Host `witness.json` anywhere and run the command daily. Anyone can then compare:
 
 ## Help wanted
 
-The most useful things right now are attempts to break the gate, independent witnesses, and versions in other languages. Please open an issue. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+The most useful things right now are attempts to break the gate, independent witnesses, and versions in other languages. Please open an issue. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each version. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
