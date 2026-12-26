@@ -21,3 +21,9 @@ public/demo
 
 # Local HTTPS certificate copied while testing deploy/
 caddy-root.crt
+public/de
+public/zh
+public/fr
+public/ko
+public/es
+public/ja

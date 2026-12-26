@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "source": "node scripts/publish-source.js && node scripts/make-demo.js",
+    "source": "node scripts/publish-source.js && node scripts/make-demo.js && node scripts/make-languages.js",
     "build": "npm run source && tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test",

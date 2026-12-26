@@ -11,6 +11,9 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { CORPORATE_INFO, RoutePath } from '../config';
+import languages from '../languages.json';
+
+const LANGUAGES: { code: string; lang: string; name: string }[] = languages;
 
 interface LayoutProps {
   currentPath: RoutePath;
@@ -536,7 +539,15 @@ export const Layout: React.FC<LayoutProps> = ({ currentPath, navigate, children 
 
           <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
             <span>Zero-sale, zero-rental, zero-brokerage data policy · ACPAR Protocol Patent Pending.</span>
-            <span>Effective {CORPORATE_INFO.effectiveDate}</span>
+            {LANGUAGES.length > 0 && (
+              <span className="flex flex-wrap gap-3">
+                {LANGUAGES.map(({ code, lang, name }) => (
+                  <a key={code} href={`/${code}/`} lang={lang} className="transition hover:text-emerald-300">
+                    {name}
+                  </a>
+                ))}
+              </span>
+            )}
           </div>
         </div>
       </footer>
