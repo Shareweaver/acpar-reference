@@ -32,6 +32,8 @@ node guard/cli.js setup --gate-data ./data
 
 To let the guard stop an agent, put its identifier in the gate's `GUARDS` setting and set `"hold": true` in `guard-data/config.json`. **Until you do, it only watches.** A hold lasts 24 hours unless you decide otherwise.
 
+To let the guard turn your server to **yellow alert** when it finds a strong sign of an attack, put its identifier in `GUARDS` and set `"yellow": true`. Yellow slows agents down, needs your OK for changes to models and lets nobody new in. It ends after 72 hours, and you can go back to green at any time. See [Alert colors](../SECURITY_LEVELS.md#alert-colors). These findings count: a planted-looking model, many new models at once, a changed sensitive file, a rewritten record, and an agent that floods the server, asks for passwords or changes models without your OK. An update of your system can change such a file too, so expect a false alarm now and then.
+
 ## Get its alerts on your phone
 
 Set up the [phone page](../PHONE_ALERTS.md), put the guard's identifier in the gate's `GUARDS` setting, and set `"phone": true` in `guard-data/config.json`. The guard gives each new alert to your own gate, which sends a notification. Small things are only listed on the page. If the gate is down, the guard keeps trying for a day.
@@ -76,7 +78,7 @@ It lists whatever it could not check. Tested on Linux with a real Ollama. On Win
 - **Fixed rules decide.** No AI model can cause, change or cancel a hold.
 - **It cannot do much even if fooled.** At most 3 holds an hour, never an agent you listed in `neverHold`, and it cannot let anyone in.
 - **Strangers cannot frame an agent.** Only requests whose signature the gate checked count against it. The guard trusts the gate's record for this, so someone who can already change files on your server could.
-- **Nothing leaves your computer by itself.** There are no reports to us and no automatic updates. If you allow holds, it sends the agent's identifier and one fixed word to your own gate. If you turn on phone alerts, it also gives the gate a fixed code and what the alert is about. It fetches rules only from an address you type.
+- **Nothing leaves your computer by itself.** There are no reports to us and no automatic updates. If you allow holds, it sends the agent's identifier and one fixed word to your own gate. If you allow yellow alert, it sends a fixed code. If you turn on phone alerts, it also gives the gate a fixed code and what the alert is about. It fetches rules only from an address you type.
 
 ## A second opinion from your own AI (optional)
 
@@ -108,6 +110,7 @@ A badge is a promise by whoever signed it, not proof. See [SECURITY_LEVELS.md](.
 | `gateAddress` | the gate's `PUBLIC_URL`, if it has one |
 | `gateData` | the gate's data folder |
 | `hold` | `true` lets the guard ask the gate for holds |
+| `yellow` | `true` lets the guard turn the gate to yellow alert |
 | `phone` | `true` sends new alerts to your phone, through the gate |
 | `neverHold` | agents it must never report |
 | `adminAgents` | agents that may add, change and delete models |

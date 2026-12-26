@@ -6,6 +6,9 @@ const pretend = (() => {
   const HOUR = 3_600_000;
   const now = Date.now();
   let stopped = false;
+  const HOURS = { yellow: 72, red: 24 };
+  let color = { color: 'green', until: null };
+  const setColor = (name) => { color = { color: name, until: HOURS[name] ? Math.floor(Date.now() / 1000) + HOURS[name] * 3600 : null }; };
   let asks = [{
     id: 'ask-1', method: 'POST', path: '/api/pull', text: '{"model":"pretend-model:large"}', challenge: 'AAAA',
     agent: 'did:acpar:pretend-HomeworkHelper', yourName: 'homework-helper', callsItself: '',
@@ -35,13 +38,14 @@ const pretend = (() => {
       const { name } = models.find((m) => m.id === id);
       return [`Delete the model "${name}" from this pretend server.`, () => { models = models.filter((m) => m.id !== id); return `${name} was deleted.`; }];
     },
+    color: (name) => [`Go ${name === 'green' ? 'back' : 'down'} to ${name}.`, () => { setColor(name); return `Your pretend server is on ${name}.`; }],
     button: (name) => [`Run your button "${name}".`, () => `${name}: done.`, 'Hello from the pretend server.'],
   };
 
   const calls = {
     start: () => ({ challenge: 'AAAA', devices: ['demo'] }),
     login: () => ({ session: 'demo' }),
-    waiting: () => ({ waiting: asks, stopped, alerts }),
+    waiting: () => ({ waiting: asks, stopped, color, alerts }),
     status: () => ({ ai: true, onSeconds: 4 * 86_400 + (Date.now() - now) / 1000, freeDisk: 373e9, buttons: ['Say hello'], agents, models, canDelete: true }),
     answer({ id, answer }) {
       const ask = asks.find((r) => r.id === id);
@@ -50,6 +54,7 @@ const pretend = (() => {
       if (answer === 'yes') models = [...models, { id: 'large', name: 'pretend-model:large', size: 4.1e9 }];
     },
     stop() { stopped = true; asks = []; hold('*', true); },
+    raise({ color: name }) { setColor(name); },
     prepare({ command, about }) {
       const [text, act, said = ''] = COMMANDS[command](about);
       const id = String(prepared.size);

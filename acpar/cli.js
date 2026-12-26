@@ -11,6 +11,7 @@ import { startConnector } from './connect.js';
 import { checkEvidence, checkSharedEntry, shareEntry } from './evidence.js';
 import { encodeMandate, MANDATE_HEADER, mandateId, signMandate } from './mandates.js';
 import { DIRECTORY_PATH, keyDirectory, signWebBotAuth, webBotOrigin } from './webbotauth.js';
+import { describeColor, readColor, setColor } from '../sentry-node/color.js';
 import { EVERYONE, holdIsActive, ownerDecides, readHolds } from '../sentry-node/immune.js';
 import { newPhoneCode, readPhones, writePhones } from '../sentry-node/owner.js';
 import { findAgent, listAgentKeys, openKeyFile, usbKeyFile } from './usbkey.js';
@@ -47,6 +48,8 @@ const HELP = `Usage: node acpar/cli.js <command>
   release  --data data --about DID                let it back in ("all" ends a full stop, and keeps single holds)
   trust    --data data --about DID                let it in and never hold it automatically again. You still can
   blocked  --data data                            list who is on hold and why
+  color    [green|yellow|red] --data data [--hours N]
+                                                  show or change your gate's alert color. Yellow and red only make it stricter
   add-phone --data data                          print a code that lets one phone or computer approve risky requests
   phones   --data data [--remove ID]              list those devices, or remove one
   report   --key agent-key.json --url https://ai.example.com --about DID --reason REASON
@@ -344,6 +347,16 @@ const commands = {
       const until = e.until === null ? 'until you release it' : `until ${new Date(e.until * 1000).toISOString()}`;
       console.log(`${e.about === EVERYONE ? 'ALL AGENTS' : e.about}\n  ${until}. Placed by ${e.by}: ${JSON.stringify(e.reason)}`);
     }
+  },
+
+  async color() {
+    const data = gateData();
+    const color = positionals[1];
+    if (color) {
+      setColor(data, color, o.hours ? { hours: Number(o.hours) } : {});
+      console.log('A running gate applies this at once.');
+    }
+    console.log(describeColor(readColor(data)));
   },
 
   async 'add-phone'() {

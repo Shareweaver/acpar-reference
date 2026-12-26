@@ -34,7 +34,10 @@ export const ALERTS = {
 /** Only these alerts can put an agent on hold, always with the reason the gate knows as "abuse". */
 export const HOLDS = ['agent-admin', 'agent-flood', 'agent-snoop'];
 
-const ADMIN_PATH = /^\/api\/(pull|push|create|copy|delete|blobs)(\/|$)/;
+/** Only these can turn the server yellow. Things an ordinary update does, such as changing a model, are left out. */
+export const YELLOWS = [...HOLDS, 'planted-model', 'many-models', 'file-changed', 'record-changed'];
+
+export const ADMIN_PATH = /^\/api\/(pull|push|create|copy|delete|blobs)(\/|$)/;
 
 /** Printable ASCII only, so a name cannot hide text, move the cursor or fake a line of ours. */
 export const clean = (text, max = 120) => {

@@ -34,6 +34,31 @@ A forbidden request asks for a path that is not open, or that its mandate does n
 
 Reports can never hold a mandate issuer, a guard or an agent you trust. They contain a fixed word, never free text, because text written by a rogue agent could carry instructions. An agent that passes its mandate on to helpers answers for what they do.
 
+## Alert colors
+
+The levels say how strongly a server is built. The color says how dangerous today is. It works at every level, for **this one server only**: nobody else can change your color, and yours changes nobody else's.
+
+| Color | What changes for agents | Ends by itself |
+| --- | --- | --- |
+| Green | Nothing. Your normal settings apply | |
+| Yellow | Half the usual requests a minute (60 if you set no limit). Adding, copying or deleting models needs your OK on your phone, and is closed if you have no phone page. Nobody new can register, and agents that only another registry vouches for wait outside | After 72 hours |
+| Red | All of yellow, and only the usual paths for using models stay open. Not even your OK opens the others to an agent | After 24 hours, down to yellow |
+
+```bash
+acpar color                 # show it
+acpar color yellow          # or red, or green. Add --hours 6 for another length
+node acpar/cli.js color red --data data     # the same without the acpar command
+```
+
+- **From the phone page,** going stricter is one tap. Going back needs your passkey.
+- **ACPAR Guard can turn your server yellow,** if you set `"yellow": true` in its `config.json` and list it in `GUARDS`. It can never choose red or green, end a color sooner, or undo your green more than 3 times a day.
+- **A color only takes things away.** It lets nobody in and cannot stop you: your phone page, your commands and the off switch keep working. To stop agents completely, use `block --about all`.
+- **What is already running counts too.** A model download in progress is cut within a second or so. Ordinary answers are not.
+- **An honest agent is not punished.** Being refused because of a color is not a strike against it.
+- If the file that holds the color is damaged, the gate acts as if it were red until you set a color again.
+
+What it does not do: it knows the paths **Ollama** uses to change models. With another AI server and `ALLOW_PATHS=all`, yellow does not recognize that server's own paths, but red closes them. Somebody who controls the server can change the color, as they can change everything else. An agent that was tricked can still ask ordinary questions. Alerts shared between servers are only a plan.
+
 ## Your OK on a separate device
 
 The first part of level 2, and it works with level 1. You list the risky paths in `APPROVE_PATHS`. An agent that asks for one of them waits until you say yes on your phone or another computer.

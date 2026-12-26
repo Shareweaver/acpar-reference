@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { canonicalize, sha256Hex } from '../acpar/core.js';
+import { rank } from './color.js';
 import { CommandError } from './commands.js';
 
 const MAX_BODY = 20_000; // what the owner cannot read in full cannot be approved
@@ -127,9 +128,11 @@ export function openAlerts(dir) {
  * alerts:  from openAlerts()
  * commands: from openCommands()
  * names:   identifier -> the owner's own name for an agent
+ * color:   () => the server's alert color now
+ * onRaise: (color) => makes it stricter
  * onCommand: async (entry) => writes a confirmed command to the record before it runs
  */
-export function openOwner({ dir, origins, held, onHold, notify = () => {}, push = null, alerts = null, commands = null, onCommand = async () => {}, names = new Map(), waitSeconds = 120 }) {
+export function openOwner({ dir, origins, held, onHold, notify = () => {}, push = null, alerts = null, commands = null, onCommand = async () => {}, names = new Map(), color = () => null, onRaise = () => {}, waitSeconds = 120 }) {
   const secret = crypto.randomBytes(32);
   const sessions = new Map(); // token -> { phone, exp }
   const usedLogins = new Map();
@@ -349,9 +352,14 @@ export function openOwner({ dir, origins, held, onHold, notify = () => {}, push 
       if (call === 'add') return add(json), send(200, { ok: true });
       if (call === 'login') return send(200, { ok: true, session: login(json) });
       const phone = checkSession((req.headers.authorization || '').replace(/^Bearer /, ''));
-      if (call === 'waiting') return send(200, { ok: true, waiting: await list(), stopped: Boolean(held('*')), alerts: alerts?.read() || [], push: push ? { key: push.publicKey(), on: push.isOn(phone) } : null });
+      if (call === 'waiting') return send(200, { ok: true, waiting: await list(), stopped: Boolean(held('*')), color: color(), alerts: alerts?.read() || [], push: push ? { key: push.publicKey(), on: push.isOn(phone) } : null });
       if (call === 'answer') return await answer(json), send(200, { ok: true });
       if (call === 'stop') return onHold('*'), send(200, { ok: true });
+      // Making things stricter is quick, like stopping. Going back needs the passkey, as a command.
+      if (call === 'raise') {
+        if (rank(json.color) <= rank(color()?.color)) fail('Your server is already that strict.');
+        return onRaise(json.color), send(200, { ok: true });
+      }
       if (commands && call === 'status') return send(200, { ok: true, ...(await commands.status()) });
       if (commands && call === 'prepare') return send(200, { ok: true, ...(await prepareCommand(json, phone)) });
       if (commands && call === 'run') return send(200, { ok: true, ...(await runCommand(json, phone)) });

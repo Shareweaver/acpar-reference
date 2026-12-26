@@ -25,6 +25,9 @@ button { background: transparent; border: 2px solid var(--action); color: var(--
 button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .yes { background: #166534; border-color: #166534; color: #fff; }
 #release-all { margin-bottom: 16px; }
+#color { border-left: 10px solid #15803d; }
+#color.yellow { border-left-color: #facc15; }
+#color.red { border-left-color: #dc2626; }
 .stop { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .main { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 button:disabled { background: transparent; border: 1px dashed var(--line); color: var(--quiet); cursor: default; }
@@ -61,6 +64,13 @@ dialog::backdrop { background: #0008; }
   <div id="list"></div>
   <p id="empty" class="quiet">Nothing is waiting for you. This page checks every few seconds while it is open.</p>
   <button id="stop" class="stop">Stop all agents now</button>
+  <div id="color" class="card" hidden>
+    <h2 id="color-name"></h2>
+    <p id="color-text" class="quiet"></p>
+    <button id="to-yellow">Go to yellow</button>
+    <button id="to-red">Go to red</button>
+    <button id="to-green">Go back to green</button>
+  </div>
   <p id="result" class="card" hidden></p>
   <pre id="said" tabindex="0" hidden></pre>
   <div id="server" class="card" hidden>
@@ -303,12 +313,30 @@ function showAlerts(alerts) {
   }));
 }
 
+const COLORS = {
+  green: 'A normal day. If something worries you, go to yellow or red. Your own agents keep working.',
+  yellow: 'Your own agents keep working, more slowly. Changing models needs your OK, and nobody new gets in.',
+  red: 'Your own agents can only use the models you have. Everything else is closed.',
+};
+function showColor(c) {
+  $('color').hidden = !c;
+  if (!c) return;
+  $('color').className = 'card ' + c.color;
+  $('color-name').textContent = 'Alert color: ' + c.color;
+  $('color-text').textContent = COLORS[c.color] + (c.until ? ' Until ' + new Date(c.until * 1000).toLocaleString() + (c.color === 'red' ? ', then yellow.' : ', then green.') : c.color === 'red' ? ' The file with the color cannot be read, so choose a color again.' : '');
+  $('to-yellow').textContent = c.color === 'red' ? 'Go down to yellow' : 'Go to yellow';
+  $('to-yellow').hidden = c.color === 'yellow';
+  $('to-red').hidden = c.color === 'red';
+  $('to-green').hidden = c.color === 'green';
+}
+
+let shownColor = '';
 let lastAnswer = 0;
 let unanswered = false;
 async function refresh() {
   try {
     // A server that is off often gives no answer at all, instead of an error.
-    const { waiting, stopped, alerts, push } = await Promise.race([
+    const { waiting, stopped, color, alerts, push } = await Promise.race([
       call('waiting'),
       new Promise((resolve, reject) => setTimeout(() => reject(new Error('No answer.')), 8000)),
     ]);
@@ -319,6 +347,8 @@ async function refresh() {
       showServer().catch(() => {});
     }
     showPopUps(push);
+    shownColor = color?.color;
+    showColor(color);
     showAlerts(alerts);
     const ids = waiting.map((r) => r.id).join();
     if (ids !== shown) {
@@ -329,7 +359,7 @@ async function refresh() {
     $('empty').hidden = waiting.length > 0;
     $('stopped').hidden = $('release-all').hidden = !stopped;
     $('stop').hidden = stopped;
-    $('title').textContent = waiting.length ? 'Your OK is needed' : stopped ? 'Everything is stopped' : 'All quiet';
+    $('title').textContent = waiting.length ? 'Your OK is needed' : stopped ? 'Everything is stopped' : color && color.color !== 'green' ? 'Your server is on ' + color.color + ' alert' : 'All quiet';
   } catch (err) {
     if (err.message !== 'Please sign in again.') {
       // Several looks can be under way at once, and an older one may fail after a newer one worked.
@@ -419,6 +449,14 @@ async function showServer() {
 setInterval(() => { if (session && !document.hidden) showServer().catch(() => {}); }, 20000);
 
 $('release-all').onclick = run(() => command('release', '*'));
+// Stricter is one tap. Less strict asks for the passkey.
+$('to-red').onclick = run(async () => { await call('raise', { color: 'red' }); await refresh(); });
+$('to-yellow').onclick = run(async () => {
+  if (shownColor === 'red') return command('color', 'yellow');
+  await call('raise', { color: 'yellow' });
+  await refresh();
+});
+$('to-green').onclick = run(() => command('color', 'green'));
 $('stop').onclick = run(async () => { await call('stop'); await refresh(); });
 if (!window.PublicKeyCredential) say('Open this page over https, in an up-to-date browser. Passkeys do not work here.');
 setInterval(() => { if (session) refresh(); }, 3000);

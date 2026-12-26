@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { signBadge } from '../acpar/badge.js';
 import { generateKeyFile, isDid, loadKeyFile, publicKeyFromDid, signStatement } from '../acpar/core.js';
-import { ALERTS, checkEntries, checkServer, clean, HOLDS } from './detect.js';
+import { ALERTS, checkEntries, checkServer, clean, HOLDS, YELLOWS } from './detect.js';
 import { findExposed, lookAtFiles, lookAtOllama, ownAddress, readRecord, sensitiveFiles } from './look.js';
 import { looksBad } from './opinion.js';
 import { BUILT_IN, openRules } from './rules.js';
@@ -20,6 +20,7 @@ export const DEFAULTS = {
   gateAddress: '', // the gate's PUBLIC_URL, if it has one
   gateData: '', // the gate's DATA_DIR, to watch what agents do. The gate needs EVIDENCE=1
   hold: false, // true lets the guard ask the gate to put an agent on hold
+  yellow: false, // true lets the guard turn the gate to yellow alert. Only you can go back to green early
   phone: false, // true sends new alerts to your phone, through the gate
   neverHold: [],
   adminAgents: [], // agents that may add, change and delete models
@@ -126,6 +127,28 @@ async function askForHold(key, config, about) {
   }
   const why = [outcome, code].find((w) => typeof w === 'string' && /^[a-z-]{1,40}$/.test(w)) || `error ${res.status}`;
   return { done: true, text: `NOT on hold: the gate said "${why}". Remove the agent yourself if you need to.` };
+}
+
+/** Asks the gate for yellow, with the fixed code of what was found. Returns what to tell the owner, or null to try again. */
+async function askForYellow(key, config, { number, code }) {
+  let res;
+  try {
+    res = await fetch(`${config.gate}/api/acpar/yellow`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(await signStatement(key, 'yellow', config.gateAddress, { code })),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return null;
+  }
+  const { outcome, code: why } = (await res.json().catch(() => null)) || {};
+  if (res.ok && outcome === 'yellow') return `Alert ${number}: your server is on yellow alert.`;
+  if (res.ok && outcome === 'already') return `Alert ${number}: your server was already on alert.`;
+  if (res.ok && outcome === 'limit-reached') return `Alert ${number}: NOT on yellow alert again. The gate allows a guard this 3 times a day. Look at this yourself.`;
+  if (res.status >= 500 || ['already-used', 'too-many'].includes(why)) return null;
+  return `Alert ${number}: NOT on yellow alert. ${why === 'not-a-guard' ? 'Put this guard\'s identifier in the gate\'s GUARDS setting.' : `The gate refused it (error ${res.status}).`}`;
 }
 
 /**
@@ -276,6 +299,18 @@ export async function pass(dir, { exposedAddresses, files = sensitiveFiles() } =
       a.hold = result.text;
       if (!result.done && !state.waiting.some((w) => w.did === a.subject)) state.waiting.push({ did: a.subject, number: a.number, since: Date.now() });
     }
+  }
+
+  // One request covers everything found in this look. It is kept until the gate answers.
+  const worst = alerts.find((a) => YELLOWS.includes(a.code));
+  if (!config.yellow) state.yellow = null;
+  else if (worst) state.yellow = { number: worst.number, code: worst.code, since: Date.now() };
+  if (state.yellow) {
+    const note = await askForYellow(key, config, state.yellow);
+    if (note) notes.push(note);
+    else if (Date.now() - state.yellow.since < DAY) problems.push('The gate did not take the yellow alert. Trying again.');
+    else notes.push(`Alert ${state.yellow.number}: gave up asking the gate for yellow alert.`);
+    if (note || Date.now() - state.yellow.since >= DAY) state.yellow = null;
   }
 
   // The gate tells the owner about its own holds, so those are not sent twice.

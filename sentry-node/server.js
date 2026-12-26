@@ -41,6 +41,7 @@
  *   REPORTERS               agents whose signed reports count together, separated by commas
  *   REPORTS_NEEDED          how many reporters must agree (default: more than half, never fewer than 2)
  *   BADGE_ISSUERS           guards whose badges you believe, separated by commas. Every request then also needs one
+ *                           A guard may also turn this server yellow, never red. See SECURITY_LEVELS.md
  *   MAX_BODY_MB             largest request body (default 10)
  */
 
@@ -56,7 +57,8 @@ import { MANDATE_HEADER } from '../acpar/mandates.js';
 import { createRegistry } from '../acpar/service.js';
 import { followWarnings } from '../acpar/warnings.js';
 import { hasWebBotAuth, webBotResolver } from '../acpar/webbotauth.js';
-import { ALERTS, clean } from '../guard/detect.js';
+import { ADMIN_PATH, ALERTS, clean, plainPath, YELLOWS } from '../guard/detect.js';
+import { HOURS, rank, readColor, setColor } from './color.js';
 import { openCommands } from './commands.js';
 import { openEvidence } from './evidence.js';
 import { holdIsActive, openImmune, ownerDecides, readHolds } from './immune.js';
@@ -226,6 +228,61 @@ const immune = openImmune({
   onAlert: (alert) => console.log(JSON.stringify({ event: 'agent_reported', ...alert })),
 });
 
+// On yellow and red, agents get half the usual number of requests.
+const alertPerMinute = maxPerMinute ? Math.max(1, Math.floor(maxPerMinute / 2)) : 60;
+const color = () => readColor(DATA_DIR);
+const onAlert = () => color().color !== 'green';
+const COLOR_ADVICE = {
+  green: 'Your normal settings apply again.',
+  yellow: 'Your own agents keep working, more slowly. Changing models needs your OK, and nobody new gets in. It ends by itself after a few days.',
+  red: 'Your own agents can only use the models you have. Everything else is closed. After a day it steps down to yellow.',
+};
+const COLOR_BY = { owner: 'Set by you or someone with your access', time: 'The time ran out', gate: 'The file with the color cannot be read. Set the color again' };
+
+/**
+ * Why the present color closes this path, or null. `ask` means that the owner can still say yes.
+ * The path is read the way the AI server would read it, so another spelling does not help.
+ */
+const ODD_PATH = /%|\\|\/\/|\/\.\.?(\/|$)/;
+function closedByColor(url) {
+  const { color: now } = color();
+  if (now === 'green') return null;
+  const [plain] = url.split('?');
+  if (now === 'red') return MODEL_PATHS.includes(plain) ? null : { reason: 'This server is on red alert. Only the usual paths for using models are open.' };
+  const path = plainPath(url);
+  if (path === null || ODD_PATH.test(plain)) return { reason: 'This server is on yellow alert. Write the path plainly.' };
+  return ADMIN_PATH.test(path) ? { ask: Boolean(owner), reason: 'This server is on yellow alert. Agents cannot change models now.' } : null;
+}
+
+/** Notices every change of color, whoever made it, and tells the owner. */
+let lastColor = color();
+const inProgress = new Map(); // response -> { url, approved, unnamed }
+function watchColor() {
+  const next = color();
+  if (next.color !== lastColor.color) {
+    const { by, reason } = next;
+    console.log(JSON.stringify({ event: 'alert_color', from: lastColor.color, ...next }));
+    tell({
+      title: `Your server is on ${next.color}${next.color === 'green' ? ' again' : ' alert'}`,
+      about: Object.hasOwn(ALERTS, reason) ? `Your guard found: ${ALERTS[reason][1]}` : COLOR_BY[by] || '',
+      advice: COLOR_ADVICE[next.color],
+    });
+    notify('Open your server page to read why.', { title: `Your AI server changed to ${next.color}`, outside: 'Your ACPAR gate changed its alert color. Open its owner page.', key: `color-${next.color}` });
+    evidence?.add({ type: 'color', from: lastColor.color, color: next.color, by, reason, until: next.until }).catch((err) => console.error(JSON.stringify({ event: 'error', error: String(err) })));
+    lastColor = next;
+  }
+  if (next.color === 'green') return;
+  for (const [res, { url, approved, unnamed }] of inProgress) {
+    const closed = closedByColor(url);
+    if (unnamed || (closed && !(closed.ask && approved))) res.destroy();
+  }
+}
+setInterval(watchColor, 1000).unref();
+function changeColor(...args) {
+  setColor(DATA_DIR, ...args);
+  watchColor();
+}
+
 const owner = ownerPage
   ? openOwner({
       dir: DATA_DIR,
@@ -236,6 +293,8 @@ const owner = ownerPage
       commands: openCommands({ dir: DATA_DIR, holdsFile, cut: immune.cut, ai: PROTECT_URL, agents: allowDids, names: agentNames }),
       onCommand: async (entry) => evidence?.add({ type: 'command', ...entry }),
       held: immune.held,
+      color,
+      onRaise: changeColor,
       onHold(id) {
         ownerDecides(holdsFile, 'hold', id);
         immune.cut(id);
@@ -253,7 +312,10 @@ const registry = createRegistry({
   audiences,
   lookupPeer: async (did) => {
     if (allowDids.includes(did)) return 'active';
-    return UPSTREAM ? (await registryStatus(UPSTREAM, did)) || 'of unknown status' : null;
+    if (!UPSTREAM) return null;
+    // With mandates, the mandate lets an agent in, and the other registry can only take that away.
+    if (onAlert() && !issuers.length) return 'not one that the owner named, and this server is on alert';
+    return (await registryStatus(UPSTREAM, did)) || 'of unknown status';
   },
   mandates: issuers.length ? { issuers, isCancelled } : null,
   warningsAbout: feeds.length
@@ -285,7 +347,7 @@ function hasToken(req) {
 function pathAllowed(url) {
   if (everyPath) return true;
   const [plain] = url.split('?');
-  if (/%|\\|\/\/|\/\.\.?(\/|$)/.test(plain)) return false;
+  if (ODD_PATH.test(plain)) return false;
   return openPaths.includes(plain) || approvePaths.includes(plain);
 }
 
@@ -333,6 +395,9 @@ async function proxy(req, res, body) {
   if (answerable.filter((id) => !immune.withinLimit(id)).length) {
     return refuse(429, block('Too many requests this minute.'), 'too-many', signer);
   }
+  if (onAlert() && answerable.some((id) => immune.countThisMinute(id) > alertPerMinute)) {
+    return refuse(429, block('This server is on alert and takes fewer requests a minute.'), 'alert-too-many', signer);
+  }
   if (!pathAllowed(req.url)) {
     answerable.forEach((id) => immune.strike(id, 'path-not-open', plainPath));
     return refuse(403, block('This path is not open to agents.'), 'path-not-open', signer);
@@ -342,9 +407,12 @@ async function proxy(req, res, body) {
   const why = everyone.map(immune.held).find(Boolean);
   if (why) return refuse(403, block(why), 'on-hold', signer);
   immune.track(res, everyone);
+  // Not a strike: an honest agent cannot know that the color changed.
+  let closed = closedByColor(req.url);
+  if (closed && !closed.ask) return refuse(403, block(closed.reason), 'alert-closed', signer);
   let approval = null;
   let passOn = req;
-  if (approvePaths.includes(req.url.split('?')[0])) {
+  if (closed || approvePaths.includes(req.url.split('?')[0])) {
     const hidden = unseenPart(req.headers);
     if (hidden) return refuse(403, { ...block(hidden), code: 'cannot-be-shown' }, 'cannot-be-shown', signer);
     passOn = { method: req.method, url: req.url, headers: onlySeen(req.headers) };
@@ -358,6 +426,13 @@ async function proxy(req, res, body) {
     if (again.status !== 200) return refuse(again.status, again.body, 'not-permitted', signer);
     const since = everyone.map(immune.held).find(Boolean);
     if (since) return refuse(403, block(since), 'on-hold', signer);
+  }
+  // The color may have changed while the lines above waited.
+  closed = closedByColor(req.url);
+  if (closed && !(closed.ask && approval)) return refuse(403, block(closed.reason), 'alert-closed', signer);
+  if (!res.destroyed) {
+    inProgress.set(res, { url: req.url, approved: Boolean(approval), unnamed: result.body.source === 'peer-registry' && !allowDids.includes(did) });
+    res.on('close', () => inProgress.delete(res));
   }
   // Written before the request goes on. If it cannot be written, the request is refused.
   const number = await evidence?.add({
@@ -388,32 +463,59 @@ async function report(res, json) {
   }
 }
 
+const ALERT_GAP = 600_000;
+const ALERTS_PER_MINUTE = 60; // Counted apart from requests and reports, so alerts cannot use up a guard's right to ask for a hold.
+let alertMinute = { minute: 0, count: 0 };
+
+/** Checks one signed message from a guard. Returns it, or { refused }. */
+async function fromGuard(json, type, fields) {
+  const no = (status, code) => ({ refused: { status, code } });
+  let p;
+  try {
+    p = await checkStatement(json, { type, audiences });
+  } catch (err) {
+    if (err instanceof AcparError) return no(403, `invalid-${type}`);
+    throw err;
+  }
+  if (!guards.includes(p.did)) return no(403, 'not-a-guard');
+  // During a full stop a guard may still warn you, but not after it was shut out itself.
+  if (holdIsActive(readHolds(holdsFile).filter((e) => e.about === p.did).at(-1))) return no(403, 'guard-on-hold');
+  if (Object.keys(p).sort().join() !== ['aud', 'code', 'did', 'iat', 'nonce', 'type', ...fields].sort().join() || !Object.hasOwn(ALERTS, p.code)) return no(403, `invalid-${type}`);
+  const minute = Math.floor(Date.now() / 60_000);
+  if (alertMinute.minute !== minute) alertMinute = { minute, count: 0 };
+  if (++alertMinute.count > ALERTS_PER_MINUTE) return no(429, 'too-many');
+  if (!(await store.claimNonce(`${p.did}|${p.nonce}`, p.iat + 121, p.iat))) return no(403, 'already-used');
+  return p;
+}
+
+/** A guard asks for yellow. It can never ask for red, for green, or for a color to end sooner. */
+const YELLOWS_PER_DAY = 3;
+let yellowTimes = [];
+async function guardYellow(res, json) {
+  const p = await fromGuard(json, 'yellow', []);
+  if (p.refused) return send(res, p.refused.status, { ok: false, code: p.refused.code });
+  if (!YELLOWS.includes(p.code)) return send(res, 403, { ok: false, code: 'invalid-yellow' });
+  const { color: now, until } = color();
+  if (rank(now) > rank('yellow')) return send(res, 200, { ok: true, outcome: 'already' });
+  if (now === 'green') {
+    yellowTimes = yellowTimes.filter((t) => t > Date.now() - 86_400_000);
+    // So a guard that was fooled cannot keep undoing the owner's decision.
+    if (yellowTimes.length >= YELLOWS_PER_DAY) return send(res, 200, { ok: true, outcome: 'limit-reached' });
+    yellowTimes.push(Date.now());
+  } else if (until > Date.now() / 1000 + HOURS.yellow * 3600) return send(res, 200, { ok: true, outcome: 'already' });
+  changeColor('yellow', { by: p.did, reason: p.code });
+  return send(res, 200, { ok: true, outcome: 'yellow' });
+}
+
 /**
  * A guard's alert for the owner's phone. It can only inform: nothing is held, opened or changed.
  * The guard sends a fixed code, and the words come from our own list. `subject`, such as a model's
  * name, may have been chosen by a stranger, so it appears on the page only, never in a pop-up.
  */
-const ALERT_FIELDS = ['aud', 'code', 'did', 'iat', 'nonce', 'subject', 'type'];
-const ALERT_GAP = 600_000;
-const ALERTS_PER_MINUTE = 60; // Counted apart from requests and reports, so alerts cannot use up a guard's right to ask for a hold.
-let alertMinute = { minute: 0, count: 0 };
 async function guardAlert(res, json) {
-  const refuse = (status, code) => send(res, status, { ok: false, code });
-  let p;
-  try {
-    p = await checkStatement(json, { type: 'alert', audiences });
-  } catch (err) {
-    if (err instanceof AcparError) return refuse(403, 'invalid-alert');
-    throw err;
-  }
-  if (!guards.includes(p.did)) return refuse(403, 'not-a-guard');
-  // During a full stop a guard may still warn you, but not after it was shut out itself.
-  if (holdIsActive(readHolds(holdsFile).filter((e) => e.about === p.did).at(-1))) return refuse(403, 'guard-on-hold');
-  if (Object.keys(p).sort().join() !== ALERT_FIELDS.join() || !Object.hasOwn(ALERTS, p.code) || typeof p.subject !== 'string') return refuse(403, 'invalid-alert');
-  const minute = Math.floor(Date.now() / 60_000);
-  if (alertMinute.minute !== minute) alertMinute = { minute, count: 0 };
-  if (++alertMinute.count > ALERTS_PER_MINUTE) return refuse(429, 'too-many');
-  if (!(await store.claimNonce(`${p.did}|${p.nonce}`, p.iat + 121, p.iat))) return refuse(403, 'already-used');
+  const p = await fromGuard(json, 'alert', ['subject']);
+  if (p.refused) return send(res, p.refused.status, { ok: false, code: p.refused.code });
+  if (typeof p.subject !== 'string') return send(res, 403, { ok: false, code: 'invalid-alert' });
   const [severity, title, advice] = ALERTS[p.code];
   tell({ title, about: clean(p.subject), advice });
   if (!notifyUrl && !push?.any()) return send(res, 200, { ok: true, outcome: 'no-phone' });
@@ -435,8 +537,11 @@ async function handle(req, res) {
   }
   if (url.pathname.startsWith('/api/acpar/')) {
     // The list of your agents is private. Revoking and reporting need no token, because they are signed.
-    if (!publicRegistry && !['register', 'revoke', 'report', 'alert'].includes(url.pathname.slice('/api/acpar/'.length)) && !hasToken(req)) {
+    if (!publicRegistry && !['register', 'revoke', 'report', 'alert', 'yellow'].includes(url.pathname.slice('/api/acpar/'.length)) && !hasToken(req)) {
       return send(res, 401, { ok: false, error: 'This needs the token stored in DATA_DIR/registration-token.' });
+    }
+    if (url.pathname === '/api/acpar/register' && onAlert()) {
+      return send(res, 403, { ok: false, error: 'This server is on alert, so nobody new gets in. The owner can go back to green first.' });
     }
     if (url.pathname === '/api/acpar/register' && !hasToken(req)) {
       return send(res, 401, { ok: false, error: 'Registration needs the token stored in DATA_DIR/registration-token.' });
@@ -452,6 +557,7 @@ async function handle(req, res) {
     }
     if (req.method === 'POST' && url.pathname === '/api/acpar/report') return report(res, json);
     if (req.method === 'POST' && url.pathname === '/api/acpar/alert') return guardAlert(res, json);
+    if (req.method === 'POST' && url.pathname === '/api/acpar/yellow') return guardYellow(res, json);
     const result = await registry.handle(req.method, url, json);
     if (url.pathname === '/api/acpar/revoke' && result.status === 200) immune.cut(result.body.did);
     return send(res, result.status, result.body);
@@ -481,6 +587,7 @@ http
         mandatesRequired: issuers.length > 0,
         evidence: Boolean(evidence),
         securityLevel: LEVEL || null,
+        alertColor: lastColor.color,
         approvePaths: approvePaths.length,
         ownerPage: ownerPage ? (OWNER_URL || audiences[0]) + '/acpar/owner' : null,
         badgeRequired: badgeIssuers.length > 0,

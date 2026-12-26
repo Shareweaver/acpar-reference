@@ -31,6 +31,7 @@ const HELP = `Usage: acpar <command>
                              let in one more agent. Without --id, this makes a key for it
   remove  <name>             shut an agent out, at once
   list                       show who may use your AI
+  color   [green|yellow|red] show your server's alert color, or change it. See SECURITY_LEVELS.md
   connect --url https://ai.example.com
                              use a protected AI server on another computer
   phone   --address https://my-pc.my-net.ts.net [--ask /api/pull,/api/delete]
@@ -375,7 +376,7 @@ try {
   } else {
     const has = (name) => rest.some((a) => a === name || a.startsWith(`${name}=`));
     if (command === 'connect' && !has('--key')) process.argv.push('--key', OWN_KEY);
-    if (['block', 'release', 'trust', 'blocked', 'add-phone', 'phones'].includes(command) && !has('--data')) process.argv.push('--data', DATA);
+    if (['block', 'release', 'trust', 'blocked', 'add-phone', 'phones', 'color'].includes(command) && !has('--data')) process.argv.push('--data', DATA);
     await import('./cli.js');
   }
 } catch (err) {

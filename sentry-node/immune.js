@@ -152,7 +152,6 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
 
   /** Counts one request. Returns false if this agent is over its limit. */
   function withinLimit(id) {
-    if (!maxPerMinute) return true;
     const minute = Math.floor(now() / 60);
     const mine = used.get(id);
     if (mine?.minute !== minute) {
@@ -160,8 +159,9 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
       used.set(id, { minute, count: 1 });
       return true;
     }
-    return ++mine.count <= maxPerMinute;
+    return ++mine.count <= maxPerMinute || !maxPerMinute;
   }
+  const countThisMinute = (id) => (used.get(id)?.minute === Math.floor(now() / 60) ? used.get(id).count : 0);
 
   function mayHoldNow(source) {
     const times = (recentHolds.get(source) || []).filter((t) => t > now() - HOUR);
@@ -228,6 +228,7 @@ export function openImmune({ file, reporters = [], guards = [], reportsNeeded, e
     held,
     strike,
     withinLimit,
+    countThisMinute,
     report,
     cut,
     /** Remembers an answer in progress, so it can be cut. */

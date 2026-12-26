@@ -9,10 +9,11 @@ There is no app store, no account with us, and no server of ours in between. **I
 - **Say yes or no** when an agent asks for something risky, such as downloading or deleting a model.
 - **See how the server is doing:** whether the AI answers, free disk space, your models, your agents and the latest alerts.
 - **Shut out an agent, or let it back in.** One red button stops them all.
+- **Change the alert color.** Yellow or red makes the server stricter with one tap. Going back asks for your face, fingerprint or PIN. See [Alert colors](SECURITY_LEVELS.md#alert-colors).
 - **Delete a model** you do not trust.
 - **Press buttons you made yourself,** such as "Restart Ollama".
 
-**You cannot type commands on the phone, on purpose.** If you could, so could anyone who found a flaw or stole your phone, and they would have your whole server. You choose the commands on the server, and the phone can only press their buttons. Each one shows exactly what it will do and then asks for your face, fingerprint or PIN. Only the red stop button skips that, because stopping should be quick.
+**You cannot type commands on the phone, on purpose.** If you could, so could anyone who found a flaw or stole your phone, and they would have your whole server. You choose the commands on the server, and the phone can only press their buttons. Each one shows exactly what it will do and then asks for your face, fingerprint or PIN. Only the red stop button and going to a stricter color skip that, because protecting yourself should be quick.
 
 ## Set it up
 

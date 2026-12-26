@@ -60,6 +60,7 @@ const SOURCE_FILES = [
   { name: 'worker/index.js', desc: 'The Cloudflare Worker behind this website, including the contact form.' },
   { name: 'worker/store.js', desc: 'Database reads and writes for the Worker.' },
   { name: 'sentry-node/server.js', desc: 'The self-hosted gate. Can sit in front of Ollama or vLLM.' },
+  { name: 'sentry-node/color.js', desc: 'The alert color of one server: green, yellow or red. A color can only make it stricter.' },
   { name: 'sentry-node/immune.js', desc: 'Puts agents that break the rules on hold, and counts signed reports about them.' },
   { name: 'sentry-node/owner.js', desc: 'Makes risky requests wait for your OK, signed on your phone or another device.' },
   { name: 'sentry-node/owner-page.html', desc: 'The page on that device, where you say yes or no.' },

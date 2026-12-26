@@ -5,6 +5,7 @@
  *   release, hold     let one agent back in, or shut it out. "*" releases a full stop
  *   delete-model      remove one model from Ollama
  *   button            run a command that the owner wrote into DATA_DIR/phone-buttons.json on the server
+ *   color             lower the alert color, or raise it
  *
  * owner.js asks for a passkey signature over the exact text of each one before it runs.
  */
@@ -13,9 +14,15 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { HOURS, setColor } from './color.js';
 import { EVERYONE, holdIsActive, ownerDecides, readHolds } from './immune.js';
 
 const MAX_OUTPUT = 4000;
+const COLOR_TEXT = {
+  green: 'Go back to green. Your normal settings apply again.',
+  yellow: `Set your server to yellow for ${HOURS.yellow} hours. Your own agents keep working, more slowly, and cannot change models without your OK.`,
+  red: `Set your server to red for ${HOURS.red} hours, then yellow. Your own agents can only use the models you have.`,
+};
 
 export class CommandError extends Error {}
 const fail = (message) => {
@@ -190,6 +197,7 @@ export function openCommands({ dir, holdsFile, cut, ai, agents, names = new Map(
         },
       };
     }
+    if (command === 'color' && Object.hasOwn(COLOR_TEXT, about)) return { text: COLOR_TEXT[about], go: () => void setColor(dir, about) };
     if (command === 'button') {
       const buttons = readButtons(dir);
       if (!Object.hasOwn(buttons, about)) fail('There is no such button any more.');
